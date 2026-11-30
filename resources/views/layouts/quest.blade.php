@@ -23,6 +23,13 @@
     <div class="fq-overlay" id="fqOverlay"></div>
     <aside class="fq-sidebar" id="fqSidebar" aria-label="Menú principal">
         <div class="fq-sidebar-top">
+           <a class="fq-brand" href="{{ route('menu') }}" aria-label="FamFit Quest, Inicio">
+                <span class="fq-brand-mark">
+                   <img
+                    src="{{ asset('imagenes/icono.png') }}"
+                    class="fq-brand-image"
+                    alt="Famfit">
+                </span>
            
                 <span class="fq-brand-name">Famfit Quest</span>
           
@@ -54,10 +61,7 @@
         </nav>
 
         <div class="fq-sidebar-bottom">
-            <a class="fq-user-link" href="{{ route('perfil') }}" aria-label="Ver perfil de {{ auth()->user()->name }}">
-                <span class="fq-mini-avatar">{{ auth()->user()->avatar_settings['animal'] ?? '🦊' }}</span>
-                <span class="fq-user-label"><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->xp ?? 0 }} XP</small></span>
-            </a>
+           
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button class="fq-logout" type="submit"><span aria-hidden="true">↪</span><span class="fq-nav-label">Cerrar sesión</span></button>

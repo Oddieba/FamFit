@@ -322,3 +322,9 @@ body.fq-app {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+.fq-brand-image{
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}

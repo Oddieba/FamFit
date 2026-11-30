@@ -46,15 +46,19 @@
     <section class="fq-profile-hero" aria-label="Perfil de {{ $user->name }}">
         <div class="fq-profile-banner">
             <div class="fq-profile-banner-copy">
-                <span class="fq-profile-banner-mark" aria-hidden="true">🏋️</span>
+                <span class="fq-profile-banner-mark" aria-hidden="true">  <img
+                    src="{{ asset('imagenes/icono.png') }}"
+                    class="fq-profile-banner-mark"
+                    alt="icono"
+                >
+            </span>
+                
                 <div>
                     <p>Tu espacio de aventura</p>
-                    <h2>FamFit Quest</h2>
+                    <h2>FamFit</h2>
                 </div>
             </div>
-            <div class="fq-profile-sports-art" aria-hidden="true">
-                <span>🏀</span><span>⚽</span><span>🏃</span>
-            </div>
+           
         </div>
 
         <div class="fq-profile-main">

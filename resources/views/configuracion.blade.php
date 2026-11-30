@@ -63,10 +63,7 @@
                     </section>
                 @endforeach
             </div>
-            <div class="fq-theme-live-preview" id="fqThemeLivePreview" style="--preview-bg: {{ $themes[$theme]['background'] }}; --preview-surface: {{ $themes[$theme]['surface'] }}; --preview-accent: {{ $themes[$theme]['accent'] }}; --preview-text: {{ $themes[$theme]['text'] }}; --preview-muted: {{ $themes[$theme]['muted'] }}; --preview-border: {{ $themes[$theme]['border'] }}; --preview-button-text: {{ \App\Support\AppearanceThemes::isDark($theme) ? '#10151D' : '#FFFFFF' }}" role="img" aria-label="Vista previa del tema actual">
-                <span class="fq-theme-live-sidebar" aria-hidden="true"></span>
-                <div class="fq-theme-live-content"><small>FAMFIT QUEST</small><strong>Tu próxima aventura</strong><span>Progreso semanal</span><i aria-hidden="true"></i><button type="button" tabindex="-1" aria-hidden="true">Continuar</button></div>
-            </div>
+            
             @unless($themeAvailable)
                 <p class="fq-settings-note" role="status">Instala las migraciones pendientes para guardar una preferencia por cuenta.</p>
             @endunless
