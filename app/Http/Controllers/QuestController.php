@@ -338,7 +338,7 @@ class QuestController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
-        $request->user()->update(['password' => $data['password']]);
+       $request->user()->update(['password' => \Illuminate\Support\Facades\Hash::make($data['password'])]);
 
         return back()->with('status', 'Tu contraseña se actualizó correctamente.');
     }
