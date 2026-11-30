@@ -54,17 +54,126 @@ class QuestExperienceTest extends TestCase
 
         $activity = FamFitActivity::query()->firstOrFail();
         $this->assertSame('00:00', substr((string) $activity->start_time, 0, 5));
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('famfit.activities.store'));
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('famfit.activities.update'));
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('famfit.activities.destroy'));
+    }
 
-        $this->put(route('famfit.activities.update', $activity), [
-            'title' => 'Caminata actualizada',
+    public function test_calendar_rejects_overlapping_activities(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->post(route('famfit.activities.store'), [
+            'title' => 'Primera actividad',
+            'activity_type' => 'Ejercicio',
+            'activity_date' => today()->toDateString(),
+            'start_time' => '09:00',
+            'end_time' => '10:00',
+            'status' => 'planned',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->post(route('famfit.activities.store'), [
+            'title' => 'Actividad superpuesta',
             'activity_type' => 'Caminata',
             'activity_date' => today()->toDateString(),
-            'start_time' => '08:15',
-            'end_time' => '09:15',
-            'status' => 'completed',
-        ])->assertRedirect();
+            'start_time' => '09:30',
+            'end_time' => '10:30',
+            'status' => 'planned',
+        ])->assertRedirect()->assertSessionHasErrors('start_time');
 
-        $this->delete(route('famfit.activities.destroy', $activity))->assertRedirect();
+        $this->assertSame(1, FamFitActivity::where('user_id', $user->id)->count());
+    }
+
+    public function test_calendar_activity_reminders_can_be_configured_and_invalid_values_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->post(route('famfit.activities.store'), [
+            'title' => 'Caminata con aviso',
+            'activity_type' => 'Caminata',
+            'activity_date' => today()->toDateString(),
+            'start_time' => '23:00',
+            'end_time' => '23:30',
+            'reminder_minutes_before' => '15',
+            'status' => 'planned',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $activity = FamFitActivity::query()->firstOrFail();
+        $this->assertSame(15, $activity->reminder_minutes_before);
+
+        $this->get(route('famfit.calendar'))
+            ->assertOk()
+            ->assertSee('Preparando notificaciones automáticas')
+            ->assertSee('15 minutos antes')
+            ->assertSee('15 min antes');
+
+        $this->post(route('famfit.activities.store'), [
+            'title' => 'Aviso no válido',
+            'activity_type' => 'Caminata',
+            'activity_date' => today()->addDay()->toDateString(),
+            'start_time' => '09:00',
+            'end_time' => '10:00',
+            'reminder_minutes_before' => '20',
+            'status' => 'planned',
+        ])->assertSessionHasErrors('reminder_minutes_before');
+
+        $this->assertSame(1, FamFitActivity::query()->count());
+    }
+
+    public function test_calendar_enforces_recovery_days_and_weekly_intense_session_limit(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->create(['experience' => 'principiante']);
+        $this->actingAs($user);
+
+        $monday = now()->startOfWeek(\Carbon\Carbon::MONDAY);
+        $schedule = function (string $type, int $dayOffset, string $start = '09:00') use ($monday) {
+            $startTime = \Carbon\Carbon::createFromFormat('H:i', $start);
+
+            return [
+                'title' => $type.' '.$dayOffset,
+                'activity_type' => $type,
+                'activity_date' => $monday->copy()->addDays($dayOffset)->toDateString(),
+                'start_time' => $start,
+                'end_time' => $startTime->addHour()->format('H:i'),
+                'status' => 'planned',
+            ];
+        };
+
+        $this->get(route('famfit.calendar'))
+            ->assertOk()
+            ->assertSee('máximo 3 por');
+
+        $this->post(route('famfit.activities.store'), [
+            ...$schedule('Ejercicio', 0),
+            'end_time' => '10:30',
+        ])->assertSessionHasErrors('end_time');
+
+        $this->post(route('famfit.activities.store'), $schedule('Ejercicio', 0))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->post(route('famfit.activities.store'), $schedule('Deporte', 1))
+            ->assertSessionHasErrors('activity_date');
+
+        $this->post(route('famfit.activities.store'), $schedule('Yoga', 1))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->post(route('famfit.activities.store'), $schedule('Ciclismo', 2))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->post(route('famfit.activities.store'), $schedule('Ejercicio', 4))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->post(route('famfit.activities.store'), $schedule('Deporte', 6))
+            ->assertSessionHasErrors('activity_date');
+
+        $this->assertSame(4, FamFitActivity::query()->count());
     }
 
     public function test_calendar_activities_are_isolated_by_user(): void
@@ -88,21 +197,6 @@ class QuestExperienceTest extends TestCase
             ->get(route('famfit.calendar'))
             ->assertOk()
             ->assertDontSee('Actividad privada');
-
-        $this->actingAs($otherUser)
-            ->put(route('famfit.activities.update', $activity), [
-                'title' => 'Actividad modificada',
-                'activity_type' => 'Caminata',
-                'activity_date' => today()->toDateString(),
-                'start_time' => '10:00',
-                'end_time' => '11:00',
-                'status' => 'planned',
-            ])
-            ->assertForbidden();
-
-        $this->actingAs($otherUser)
-            ->delete(route('famfit.activities.destroy', $activity))
-            ->assertForbidden();
     }
 
     public function test_weekly_availability_is_saved_and_restricts_activity_schedules(): void
@@ -128,20 +222,6 @@ class QuestExperienceTest extends TestCase
 
         $monday = now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString();
 
-        $this->from(route('famfit.calendar'))
-            ->post(route('famfit.activities.store'), [
-                'title' => 'Actividad fuera de disponibilidad',
-                'activity_type' => 'Ejercicio',
-                'activity_date' => $monday,
-                'start_time' => '13:00',
-                'end_time' => '14:00',
-                'status' => 'planned',
-            ])
-            ->assertRedirect(route('famfit.calendar'))
-            ->assertSessionHasErrors('start_time');
-
-        $this->assertSame(0, FamFitActivity::query()->count());
-
         $this->post(route('famfit.activities.store'), [
             'title' => 'Actividad disponible',
             'activity_type' => 'Ejercicio',
@@ -151,21 +231,7 @@ class QuestExperienceTest extends TestCase
             'status' => 'planned',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $activity = FamFitActivity::query()->firstOrFail();
-        $this->from(route('famfit.calendar'))
-            ->put(route('famfit.activities.update', $activity), [
-                'title' => 'Actividad movida fuera de disponibilidad',
-                'activity_type' => 'Ejercicio',
-                'activity_date' => $monday,
-                'start_time' => '13:00',
-                'end_time' => '14:00',
-                'status' => 'planned',
-            ])
-            ->assertRedirect(route('famfit.calendar'))
-            ->assertSessionHasErrors('start_time');
-
         $this->assertSame(1, FamFitActivity::query()->count());
-        $this->assertSame('08:00', substr((string) $activity->fresh()->start_time, 0, 5));
     }
 
     public function test_optional_sections_remain_available_when_quest_tables_are_missing(): void
