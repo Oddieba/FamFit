@@ -72,6 +72,22 @@
     </details>
 
     <section class="fq-card fq-settings-card">
+        <div class="fq-card-heading"><div><p class="fq-eyebrow">APARIENCIA</p><h2>Modo oscuro</h2></div><span class="fq-card-icon" aria-hidden="true">🌙</span></div>
+        <form action="{{ route('configuracion.theme') }}" method="POST" id="fqThemeForm">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="dark_mode" value="0">
+            <label class="fq-setting-row" for="settingDarkMode">
+                <span><strong>Activar modo oscuro</strong><small>Se aplica en todas las páginas de FamFit Quest.</small></span>
+                <span class="fq-switch"><input id="settingDarkMode" class="fq-theme-toggle" type="checkbox" name="dark_mode" value="1" @checked($settingsAvailable ? $preferences['dark_mode'] : false)><span aria-hidden="true"></span></span>
+            </label>
+            @unless($settingsAvailable)
+                <p class="fq-settings-note">El tema se conservará en este navegador. Para guardarlo en tu cuenta, instala primero las migraciones pendientes.</p>
+            @endunless
+        </form>
+    </section>
+
+    <section class="fq-card fq-settings-card">
         <div class="fq-card-heading"><div><p class="fq-eyebrow">SEGURIDAD</p><h2>Cambiar contraseña</h2></div><span class="fq-card-icon" aria-hidden="true">🔒</span></div>
         <form action="{{ route('configuracion.password') }}" method="POST">
             @csrf
@@ -82,7 +98,7 @@
                 <div><label class="fq-field-label" for="confirmPassword">Confirmar nueva contraseña</label><input class="fq-input" id="confirmPassword" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" required></div>
             </div>
             
-        <a href="{{ route('password.email') }}">¿Olvidaste tu contraseña?</a>
+          <a href="{{ route('password.email') }}">¿Olvidaste tu contraseña?</a>
         
 
         
