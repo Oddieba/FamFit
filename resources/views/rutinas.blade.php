@@ -32,7 +32,7 @@
             
             <!-- COLUMNA IZQUIERDA: Recomendación -->
             <div class="lg:col-span-1 space-y-6">
-                <div class="bg-linear-to-br from-brand-primary to-blue-700 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden top-8">
+                <div class="bg-gradient-to-br from-brand-primary to-blue-700 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden sticky top-8">
                     <div class="absolute top-0 right-0 p-4 opacity-10">
                         <i class="fa-solid fa-wand-magic-sparkles text-6xl"></i>
                     </div>
