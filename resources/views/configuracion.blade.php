@@ -85,7 +85,7 @@
                 <div><label class="fq-field-label" for="confirmPassword">Confirmar nueva contraseña</label><input class="fq-input" id="confirmPassword" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" required></div>
             </div>
             
-          <a href="{{ route('password.email') }}">¿Olvidaste tu contraseña?</a>
+        <a href="{{ route('password.email') }}">¿Olvidaste tu contraseña?</a>
         
 
         
