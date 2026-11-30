@@ -1016,3 +1016,107 @@ html {
         transform: none;
     }
 }
+@font-face {
+    font-family: "Instrument Serif";
+    src: url("../fuentes/instrument-serif-italic.ttf") format("truetype");
+    font-style: italic;
+    font-display: swap;
+}
+
+/* Colores del vestuario */
+.avatar-app {
+    --panel: #fffefa;
+    --texto-principal: #1d2c24;
+    --texto-secundario: #536158;
+    --borde: #d5dbd3;
+    --superficie: #f0f2eb;
+    --tarjeta-opcion: var(--panel);
+    --color-principal: #23583e;
+    --seleccion-fondo: #edf3e7;
+    --tab-activa: var(--color-principal);
+    --azul-vivo: #204c37;
+    --foco: #397449;
+    --boton-fondo: #204c37;
+    --boton-sombra: none;
+    --sombra-panel: none;
+    --caja-fondo: var(--superficie);
+    --anillo: inset 0 0 0 1px var(--borde);
+    --seleccion-brillo: inset 0 0 0 2px var(--color-principal);
+    color: var(--texto-principal);
+    background: #f0f1ed;
+}
+
+.theme-dark .avatar-app {
+    color-scheme: dark;
+    --panel: #1d2421;
+    --texto-principal: #eff2ea;
+    --texto-secundario: #b3bfb5;
+    --borde: #39453d;
+    --superficie: #27312b;
+    --color-principal: #8ab996;
+    --seleccion-fondo: #27392f;
+    --foco: #aad6b0;
+    --boton-fondo: #d5e7c9;
+    background: #151a17;
+}
+
+/* Si la cuenta eligió un tema concreto, usar la paleta de FamFit */
+html[data-fq-theme]:not([data-fq-theme="famfit-original"]) .avatar-app {
+    --panel: var(--fq-surface, #202820);
+    --texto-principal: var(--fq-text, #eff2ea);
+    --texto-secundario: var(--fq-muted, #b3bfb5);
+    --borde: var(--fq-border, #39453d);
+    --superficie: var(--fq-surface-muted, #27312b);
+    --seleccion-fondo: var(--fq-soft-primary, #27392f);
+    background: var(--fq-bg, #151a17);
+}
+
+/* Menú y catálogo */
+.barra-lateral, .editor { border-radius: 16px; }
+.nav-item { background: transparent; box-shadow: none; }
+.nav-item:not(.activo) svg { color: var(--texto-secundario); }
+
+.editor-titulo {
+    color: var(--texto-principal);
+    font-weight: 600;
+    letter-spacing: -.035em;
+}
+
+.editor-grupo-titulo { font-weight: 600; }
+.opcion-tarjeta { border-radius: 8px; }
+.opcion-imagen { background: var(--superficie); border-radius: 4px; }
+.opcion-nombre { font-weight: 500; }
+
+.btn-guardar {
+    min-height: 48px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.theme-dark .btn-guardar { color: #162a1c; }
+.theme-dark .opcion-tarjeta::after { background-color: #356045; }
+
+/* Foto de la pista y dorsal */
+.escenario.vista-avatar {
+    padding: 0;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    background: var(--superficie);
+}
+
+.vista-avatar::before {
+    content: none;
+}
+
+@media (min-width: 901px) {
+    .avatar-app {
+        grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .escenario.vista-avatar {
+        min-height: clamp(200px, 42vh, 360px);
+    }
+}

@@ -1,5 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+@php
+    $oscuro = auth()->user()->preferences['dark_mode'] ?? null;
+    $tema = auth()->user()->theme ?? ($oscuro ? 'classic-black' : 'famfit-original');
+@endphp
+
+<html lang="es"
+      data-fq-theme="{{ $tema }}"
+      data-fq-dark-mode="{{ is_bool($oscuro) ? ($oscuro ? 'true' : 'false') : '' }}"
+      @class(['theme-dark' => $oscuro === true])>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -59,15 +67,8 @@
         </aside>
 
         <!-- ESCENARIO: aquí va el avatar -->
-        <section class="escenario" aria-label="Vista previa del avatar">
-            {{-- AQUÍ VA EL AVATAR: reemplaza el contenido de este div por tu <img>, <canvas> o visor 3D.
-                 Cada vez que el usuario cambia algo, el JS actualiza data-config y dispara
-                 el evento "avatar:cambio" en document (ver public/js/avatar.js). --}}
-            <div class="avatar-lienzo" id="avatar-visor" role="img" aria-label="Espacio para el avatar" data-config="">
-                <span>Aquí irá tu avatar</span>
-            </div>
-        </section>
-
+      <section id="avatar-visor" class="escenario vista-avatar"
+         aria-label="Vista previa del avatar" data-config=""></section>
         <!-- PANEL DE PERSONALIZACIÓN -->
         <form id="avatar-form" class="editor" method="POST" action="{{ route('avatar.guardar') }}">
             @csrf
