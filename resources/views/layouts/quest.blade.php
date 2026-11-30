@@ -28,7 +28,7 @@
                    <img
                     src="{{ asset('imagenes/icono.png') }}"
                     class="fq-brand-image"
-                    alt="Famfit">
+                    alt="Famfit quest">
                 </span>
            
                 <span class="fq-brand-name">Famfit Quest</span>
