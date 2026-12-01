@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\QuestExercise;
 use App\Models\QuestExerciseCompletion;
 use App\Models\QuestRoutine;
+use App\Models\InitialAssessment;
 use App\Models\User;
+use App\Support\AppearanceThemes;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -220,31 +224,342 @@ class QuestController extends Controller
     public function profile(Request $request): View
     {
         $user = $request->user();
+        $today = today();
+        $weekStart = $today->copy()->startOfWeek(Carbon::MONDAY);
+        $weekEnd = $weekStart->copy()->addDays(6);
+        $monthStart = $today->copy()->startOfMonth();
+        $monthEnd = $today->copy()->endOfMonth();
+        $calendarStart = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+        $calendarDays = collect(range(0, 41))
+            ->map(fn (int $offset) => $calendarStart->copy()->addDays($offset));
+        $profile = Schema::hasTable('profiles') ? $user->profile()->first() : null;
+        $profilePhotoStorageAvailable = Schema::hasTable('profiles')
+            && Schema::hasColumn('profiles', 'profile_photo_path');
+        $profilePhotoPath = $profilePhotoStorageAvailable ? $profile?->profile_photo_path : null;
+        $profilePhotoUrl = filled($profilePhotoPath) && Storage::disk('public')->exists($profilePhotoPath)
+            ? Storage::disk('public')->url($profilePhotoPath)
+            : null;
         $routineStorageAvailable = Schema::hasTable('quest_routines');
         $completionStorageAvailable = Schema::hasTable('quest_exercise_completions');
+        $hasStoredAvatar = Schema::hasColumn('users', 'avatar_settings')
+            && is_array($user->avatar_settings)
+            && isset($user->avatar_settings['animal']);
         $xp = Schema::hasColumn('users', 'xp') ? (int) $user->xp : 0;
+        $missionCount = null;
+        $missionDates = [];
+        $specialMissionDates = [];
+        $todayMission = null;
+
+        if (Schema::hasTable('mission_logs')) {
+            $missionLogs = DB::table('mission_logs')->where('user_id', $user->id);
+            $missionCount = (clone $missionLogs)->count();
+            $missionDates = (clone $missionLogs)
+                ->whereBetween('completed_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
+                ->pluck('completed_at')
+                ->map(fn ($date) => Carbon::parse($date)->toDateString())
+                ->unique()
+                ->values()
+                ->all();
+
+            if (Schema::hasTable('missions') && Schema::hasColumn('missions', 'is_special')) {
+                $specialMissionDates = DB::table('mission_logs')
+                    ->join('missions', 'missions.id', '=', 'mission_logs.mission_id')
+                    ->where('mission_logs.user_id', $user->id)
+                    ->where('missions.is_special', true)
+                    ->whereBetween('mission_logs.completed_at', [$monthStart->toDateTimeString(), $monthEnd->toDateTimeString()])
+                    ->pluck('mission_logs.completed_at')
+                    ->map(fn ($date) => Carbon::parse($date)->toDateString())
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
+
+        if (Schema::hasTable('habit_schedule_items')) {
+            $todayMission = DB::table('habit_schedule_items')
+                ->where('user_id', $user->id)
+                ->where('item_type', 'mission')
+                ->whereDate('scheduled_date', $today->toDateString())
+                ->orderByRaw("CASE WHEN status = 'completed' THEN 0 ELSE 1 END")
+                ->orderBy('start_time')
+                ->value('title');
+        }
+
+        if (! $todayMission && Schema::hasTable('mission_logs') && Schema::hasTable('missions')) {
+            $todayMission = DB::table('mission_logs')
+                ->join('missions', 'missions.id', '=', 'mission_logs.mission_id')
+                ->where('mission_logs.user_id', $user->id)
+                ->whereDate('mission_logs.completed_at', $today->toDateString())
+                ->orderByDesc('mission_logs.completed_at')
+                ->value('missions.name');
+        }
+
+        $friendsCount = Schema::hasTable('friendships')
+            ? DB::table('friendships')
+                ->where('status', 'accepted')
+                ->where(fn ($query) => $query
+                    ->where('requester_id', $user->id)
+                    ->orWhere('addressee_id', $user->id))
+                ->count()
+            : null;
+        $achievementsCount = Schema::hasTable('user_achievements')
+            ? DB::table('user_achievements')->where('user_id', $user->id)->count()
+            : null;
+
+        $weeklyTrainingCount = null;
+        $trainingDates = collect();
+        if (Schema::hasTable('workout_sessions')) {
+            $workouts = DB::table('workout_sessions')
+                ->where('user_id', $user->id)
+                ->where('status', 'completed');
+            $weeklyTrainingCount = (clone $workouts)
+                ->whereBetween('started_at', [$weekStart->toDateTimeString(), $weekEnd->copy()->endOfDay()->toDateTimeString()])
+                ->count();
+            $trainingDates = (clone $workouts)
+                ->pluck('started_at')
+                ->map(fn ($date) => Carbon::parse($date)->toDateString());
+        }
+
+        if ($completionStorageAvailable) {
+            $questCompletionDates = $user->questCompletions()
+                ->pluck('completed_on')
+                ->map(fn ($date) => Carbon::parse($date)->toDateString());
+            if ($weeklyTrainingCount === null) {
+                $weeklyTrainingCount = $questCompletionDates
+                    ->filter(fn (string $date) => $date >= $weekStart->toDateString() && $date <= $weekEnd->toDateString())
+                    ->unique()
+                    ->count();
+            }
+            $trainingDates = $trainingDates->merge($questCompletionDates);
+        }
+
+        $trainingDateSet = array_fill_keys($trainingDates->unique()->all(), true);
+        $trainingStreak = null;
+        if (Schema::hasTable('workout_sessions') || $completionStorageAvailable) {
+            $streakDate = $today->copy();
+            if (! isset($trainingDateSet[$streakDate->toDateString()])) {
+                $streakDate->subDay();
+            }
+            $trainingStreak = 0;
+            while (isset($trainingDateSet[$streakDate->toDateString()])) {
+                $trainingStreak++;
+                $streakDate->subDay();
+            }
+        }
+
+        $sleepLogs = Schema::hasTable('sleep_logs')
+            ? DB::table('sleep_logs')
+                ->where('user_id', $user->id)
+                ->whereBetween('sleep_date', [$weekStart->toDateString(), $today->toDateString()])
+                ->orderBy('sleep_date')
+                ->get(['sleep_date', 'duration_minutes'])
+            : collect();
+        $sleepByDate = $sleepLogs->keyBy(fn ($log) => Carbon::parse($log->sleep_date)->toDateString());
+        $dayLabels = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom'];
+        $sleepDays = collect(range(0, 6))->map(function (int $offset) use ($weekStart, $sleepByDate, $dayLabels): array {
+            $date = $weekStart->copy()->addDays($offset);
+            $minutes = $sleepByDate->get($date->toDateString())?->duration_minutes;
+            $minutes = $minutes === null ? null : (int) $minutes;
+
+            return [
+                'date' => $date,
+                'label' => $dayLabels[$date->dayOfWeekIso],
+                'minutes' => $minutes,
+                'barHeight' => $minutes === null ? 0 : min(100, (int) round($minutes / 600 * 100)),
+            ];
+        });
+        $averageSleepHours = $sleepLogs->isEmpty()
+            ? null
+            : round((float) $sleepLogs->avg('duration_minutes') / 60, 1);
+
+        $weeklyCalories = null;
+        if (Schema::hasTable('meal_logs') && Schema::hasTable('meal_log_items')) {
+            $calorieRecords = DB::table('meal_log_items')
+                ->join('meal_logs', 'meal_logs.id', '=', 'meal_log_items.meal_log_id')
+                ->where('meal_logs.user_id', $user->id)
+                ->whereBetween('meal_logs.eaten_at', [$weekStart->toDateTimeString(), $weekEnd->copy()->endOfDay()->toDateTimeString()])
+                ->whereNotNull('meal_log_items.calories_kcal')
+                ->selectRaw('COUNT(*) as entries, SUM(meal_log_items.calories_kcal) as total')
+                ->first();
+            if ((int) $calorieRecords->entries > 0) {
+                $weeklyCalories = (int) $calorieRecords->total;
+            }
+        }
+
+        $currentAssessment = Schema::hasTable('initial_assessments')
+            ? InitialAssessment::query()
+                ->where('user_id', $user->id)
+                ->where('is_current', true)
+                ->latest('completed_at')
+                ->first()
+            : null;
+        $assessmentAnswers = is_array($currentAssessment?->answers) ? $currentAssessment->answers : [];
+        $assessmentHistory = Schema::hasTable('initial_assessments')
+            ? InitialAssessment::query()
+                ->where('user_id', $user->id)
+                ->where('is_current', false)
+                ->latest('completed_at')
+                ->limit(10)
+                ->get()
+            : collect();
+        $availability = $assessmentAnswers['disponibilidad'] ?? $profile?->availability ?? [];
+        if (is_string($availability)) {
+            $availability = json_decode($availability, true) ?: [];
+        }
+        $availability = is_array($availability) ? $availability : [];
+        $availabilityDays = [
+            'lunes' => 'Lunes',
+            'martes' => 'Martes',
+            'miercoles' => 'Miércoles',
+            'jueves' => 'Jueves',
+            'viernes' => 'Viernes',
+            'sabado' => 'Sábado',
+            'domingo' => 'Domingo',
+        ];
+        $availabilitySlots = [
+            'manana' => 'Mañana',
+            'mañana' => 'Mañana',
+            'tarde' => 'Tarde',
+            'noche' => 'Noche',
+        ];
+        $weeklyAvailability = collect($availabilityDays)->map(function (string $label, string $key) use ($availability, $availabilitySlots): array {
+            $slots = $availability[$key] ?? [];
+            $slots = is_array($slots) ? $slots : [$slots];
+            $formattedSlots = collect($slots)
+                ->map(fn ($slot) => $availabilitySlots[mb_strtolower(trim((string) $slot), 'UTF-8')] ?? trim((string) $slot))
+                ->filter()
+                ->values();
+
+            return ['day' => $label, 'slots' => $formattedSlots];
+        })->values();
+        $assessmentResults = [
+            ['label' => 'Edad', 'value' => filled($assessmentAnswers['edad'] ?? $profile?->age) ? ($assessmentAnswers['edad'] ?? $profile?->age).' años' : null],
+            ['label' => 'Peso', 'value' => filled($assessmentAnswers['peso'] ?? $profile?->weight) ? ($assessmentAnswers['peso'] ?? $profile?->weight).' kg' : null],
+            ['label' => 'Altura', 'value' => filled($assessmentAnswers['altura'] ?? $profile?->height) ? ($assessmentAnswers['altura'] ?? $profile?->height).' cm' : null],
+            ['label' => 'Género', 'value' => $assessmentAnswers['genero'] ?? $profile?->gender],
+            ['label' => 'Objetivo', 'value' => $assessmentAnswers['objetivo'] ?? $profile?->goals],
+            ['label' => 'Experiencia', 'value' => $assessmentAnswers['experiencia_ejercicio'] ?? $profile?->experience],
+            ['label' => 'Lesiones', 'value' => $assessmentAnswers['tiene_lesion'] ?? $profile?->getRawOriginal('has_injury')],
+            ['label' => 'Detalle de lesión', 'value' => $assessmentAnswers['descripcion_lesion'] ?? $profile?->injury_description],
+        ];
+        $hasAssessmentResults = collect($assessmentResults)->contains(fn (array $result) => filled($result['value']));
+        $level = intdiv($xp, 100) + 1;
+        $xpProgress = $xp % 100;
+        $xpRemaining = 100 - $xpProgress;
+        $levelTitle = null;
+        if (Schema::hasTable('levels')) {
+            $currentLevel = DB::table('levels')
+                ->where('xp_required', '<=', $xp)
+                ->orderByDesc('xp_required')
+                ->first();
+            $nextLevel = DB::table('levels')
+                ->where('xp_required', '>', $xp)
+                ->orderBy('xp_required')
+                ->first();
+            if ($currentLevel) {
+                $level = (int) $currentLevel->id;
+                $levelTitle = $currentLevel->title;
+                $currentThreshold = (int) $currentLevel->xp_required;
+                $nextThreshold = (int) ($nextLevel->xp_required ?? ($currentThreshold + 100));
+                $xpProgress = min(100, (int) round(($xp - $currentThreshold) / max(1, $nextThreshold - $currentThreshold) * 100));
+                $xpRemaining = max(0, $nextThreshold - $xp);
+            }
+        }
+        $trainingAvailable = Schema::hasTable('workout_sessions') || $completionStorageAvailable;
 
         return view('perfil', [
             'user' => $user,
             'avatar' => $this->avatarSettings(Schema::hasColumn('users', 'avatar_settings') ? $user->avatar_settings : null),
-            'level' => intdiv($xp, 100) + 1,
-            'xpProgress' => $xp % 100,
+            'hasStoredAvatar' => $hasStoredAvatar,
+            'profile' => $profile,
+            'profilePhotoStorageAvailable' => $profilePhotoStorageAvailable,
+            'profilePhotoUrl' => $profilePhotoUrl,
+            'level' => $level,
+            'xpProgress' => $xpProgress,
+            'xpRemaining' => $xpRemaining,
+            'levelTitle' => $levelTitle,
+            'xp' => $xp,
             'completedCount' => $completionStorageAvailable ? $user->questCompletions()->count() : 0,
             'routine' => $routineStorageAvailable ? $user->questRoutine()->first() : null,
+            'missionCount' => $missionCount,
+            'missionDates' => $missionDates,
+            'specialMissionDates' => $specialMissionDates,
+            'todayMission' => $todayMission,
+            'friendsCount' => $friendsCount,
+            'followersCount' => null,
+            'achievementsCount' => $achievementsCount,
+            'weeklyTrainingCount' => $weeklyTrainingCount,
+            'trainingStreak' => $trainingStreak,
+            'trainingAvailable' => $trainingAvailable,
+            'sleepDays' => $sleepDays,
+            'averageSleepHours' => $averageSleepHours,
+            'weeklyCalories' => $weeklyCalories,
+            'weeklySteps' => null,
+            'currentAssessment' => $currentAssessment,
+            'assessmentAnswers' => $assessmentAnswers,
+            'assessmentResults' => $assessmentResults,
+            'hasAssessmentResults' => $hasAssessmentResults,
+            'assessmentHistory' => $assessmentHistory,
+            'weeklyAvailability' => $weeklyAvailability,
+            'calendarDays' => $calendarDays,
+            'monthStart' => $monthStart,
+            'monthLabel' => $monthStart->locale('es')->translatedFormat('F Y'),
         ]);
     }
 
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'min:3', 'max:20', 'regex:/^[a-zA-Z0-9_]+$/', Rule::unique('users')->ignore($user->id)],
-            'email' => ['required', 'email', 'max:190', Rule::unique('users')->ignore($user->id)],
-        ]);
-        $user->update($data);
+        $profilePhotoStorageAvailable = Schema::hasTable('profiles')
+            && Schema::hasColumn('profiles', 'profile_photo_path');
+        if ($request->hasFile('profile_photo') && ! $profilePhotoStorageAvailable) {
+            return back()->withErrors(['profile_photo' => 'Actualiza la base de datos antes de guardar una foto de perfil.']);
+        }
 
-        return back()->with('status', 'Tu perfil se actualizó correctamente.');
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'username' => ['sometimes', 'required', 'string', 'min:3', 'max:20', 'regex:/^[a-zA-Z0-9_]+$/', Rule::unique('users')->ignore($user->id)],
+            'email' => ['sometimes', 'required', 'email', 'max:190', Rule::unique('users')->ignore($user->id)],
+            'bio' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'profile_photo' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+        $accountData = array_intersect_key($data, array_flip(['name', 'username', 'email']));
+        $hasPhoto = $request->hasFile('profile_photo');
+        if ($accountData === [] && ! array_key_exists('bio', $data) && ! $hasPhoto) {
+            return back()->withErrors(['profile' => 'No se recibieron datos permitidos para actualizar.']);
+        }
+
+        $newPhotoPath = null;
+        if ($hasPhoto) {
+            $newPhotoPath = $request->file('profile_photo')->storePublicly('profile-photos/'.$user->id, 'public');
+            if (! is_string($newPhotoPath)) {
+                return back()->withErrors(['profile_photo' => 'No se pudo guardar la foto. Inténtalo de nuevo.']);
+            }
+        }
+
+        if ($accountData !== []) {
+            $user->update($accountData);
+        }
+        $profileData = [];
+        if (array_key_exists('bio', $data) && Schema::hasTable('profiles') && Schema::hasColumn('profiles', 'bio')) {
+            $profileData['bio'] = $data['bio'];
+        }
+        if ($newPhotoPath !== null) {
+            $profileData['profile_photo_path'] = $newPhotoPath;
+        }
+        if ($profileData !== []) {
+            $profile = $user->profile()->firstOrNew();
+            $oldPhotoPath = $profile->profile_photo_path;
+            $profile->fill($profileData)->save();
+
+            if ($newPhotoPath !== null && filled($oldPhotoPath) && $oldPhotoPath !== $newPhotoPath) {
+                Storage::disk('public')->delete($oldPhotoPath);
+            }
+        }
+
+        return back()->with('status', $hasPhoto
+            ? 'Tu perfil y foto se actualizaron correctamente.'
+            : 'Tu perfil se actualizó correctamente.');
     }
 
     public function updateAvatar(Request $request): RedirectResponse
@@ -266,20 +581,31 @@ class QuestController extends Controller
 
     public function settings(Request $request): View
     {
+        $user = $request->user();
         $settingsAvailable = Schema::hasColumn('users', 'preferences')
             && Schema::hasColumn('users', 'profile_visible');
+        $themeAvailable = Schema::hasColumn('users', 'theme');
+        $legacyDarkMode = (bool) ($user->preferences['dark_mode'] ?? false);
+        $theme = AppearanceThemes::resolve($themeAvailable ? $user->theme : null, $legacyDarkMode);
+        $preferences = array_merge([
+            'notifications_habits' => true,
+            'notifications_challenges' => true,
+            'reminder_time' => '19:00',
+            'dark_mode' => false,
+            'water_goal_ml' => 2000,
+            'sleep_goal_hours' => 8,
+        ], $settingsAvailable ? ($user->preferences ?? []) : []);
+        $preferences['dark_mode'] = AppearanceThemes::isDark($theme);
 
         return view('configuracion', [
             'settingsAvailable' => $settingsAvailable,
-            'preferences' => array_merge([
-                'notifications_habits' => true,
-                'notifications_challenges' => true,
-                'reminder_time' => '19:00',
-                'dark_mode' => false,
-                'water_goal_ml' => 2000,
-                'sleep_goal_hours' => 8,
-            ], $settingsAvailable ? ($request->user()->preferences ?? []) : []),
-            'user' => $request->user(),
+            'preferences' => $preferences,
+            'user' => $user,
+            'theme' => $theme,
+            'themeIsDark' => AppearanceThemes::isDark($theme),
+            'themeAvailable' => $themeAvailable,
+            'themes' => AppearanceThemes::all(),
+            'themeCategories' => AppearanceThemes::categories(),
         ]);
     }
 
@@ -314,22 +640,45 @@ class QuestController extends Controller
         return back()->with('status', 'Tus preferencias quedaron guardadas.');
     }
 
-    public function updateTheme(Request $request): RedirectResponse
+    public function updateTheme(Request $request): RedirectResponse|JsonResponse
     {
-        $data = $request->validate([
-            'dark_mode' => ['required', 'boolean'],
-        ]);
+        if ($request->exists('theme')) {
+            $data = $request->validate([
+                'theme' => ['required', 'string', Rule::in(array_keys(AppearanceThemes::all()))],
+            ]);
+            $theme = $data['theme'];
+        } else {
+            $data = $request->validate([
+                'dark_mode' => ['required', 'boolean'],
+            ]);
+            $theme = AppearanceThemes::legacyToggleTheme($request->boolean('dark_mode'));
+        }
 
-        if (! Schema::hasColumn('users', 'preferences')) {
-            return back()->with('status', 'El modo oscuro se guardó en este navegador. Para guardarlo en tu cuenta, instala las migraciones pendientes.');
+        if (! Schema::hasColumn('users', 'theme')) {
+            $message = 'Instala las migraciones pendientes para guardar una apariencia por cuenta.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : back()->with('status', $message);
         }
 
         $user = $request->user();
-        $preferences = $user->preferences ?? [];
-        $preferences['dark_mode'] = $request->boolean('dark_mode');
-        $user->forceFill(['preferences' => $preferences])->save();
+        $attributes = ['theme' => $theme];
+        if (Schema::hasColumn('users', 'preferences')) {
+            $preferences = $user->preferences ?? [];
+            $preferences['dark_mode'] = AppearanceThemes::isDark($theme);
+            $attributes['preferences'] = $preferences;
+        }
+        $user->forceFill($attributes)->save();
 
-        return back()->with('status', 'Tu preferencia de modo oscuro quedó guardada en tu cuenta.');
+        if ($request->expectsJson()) {
+            return response()->json([
+                'theme' => $theme,
+                'name' => AppearanceThemes::all()[$theme]['name'],
+            ]);
+        }
+
+        return back()->with('status', 'Tu apariencia quedó guardada en tu cuenta.');
     }
 
     public function updatePassword(Request $request): RedirectResponse

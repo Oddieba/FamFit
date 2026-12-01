@@ -28,6 +28,7 @@ class User extends Authenticatable
         'username',
         'email',
         'password',
+        'theme',
         'terms_accepted_at',
         'privacy_accepted_at',
     ];

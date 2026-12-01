@@ -8,6 +8,8 @@ class Profile extends Model
 {
     protected $fillable = [
         'user_id',
+        'bio',
+        'profile_photo_path',
         'age',
         'weight',
         'height',
