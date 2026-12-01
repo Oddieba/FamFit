@@ -131,15 +131,7 @@ Route::get('/entrenamientos', function () {
     return view('entrenamientos');
 })->name('entrenamientos');
 
-// 1. PRIMERO la ruta estática (Crear)
-Route::get('/entrenamientos/crear', function () {
-    // ... lógica de crear_rutina
-    return view('crear_rutina');
-})->name('entrenamientos.crear');
-
-Route::post('/entrenamientos/crear', function (Request $request) {
-    // ... lógica para guardar
-})->name('entrenamientos.crear.guardar');
+// (Las rutas de "crear rutina" viven dentro del grupo 'auth', más abajo.)
 
 Route::get('/entrenamientos/{entorno}', function ($entorno) {
     /** @var \App\Models\User $user */
@@ -158,13 +150,8 @@ Route::get('/entrenamientos/{entorno}', function ($entorno) {
         };
     }
 
-    // 2. Traducir el entorno por si acaso (gym, casa, aire)
-    $entornoDb = match($entorno) {
-        'gym' => 'gym',
-        'casa' => 'home',
-        'aire' => 'outdoor',
-        default => 'home'
-    };
+    // 2. Traducir el entorno de la URL (gym, casa, aire) a la clave de la BD (gym, home, outdoor)
+    $entornoDb = Exercise::normalizeEnvironment($entorno) ?? 'home';
 
     // 3. Buscar las rutinas de ese entorno
     $todasLasRutinas = Routine::where('environment', $entornoDb)->get();
@@ -175,7 +162,7 @@ Route::get('/entrenamientos/{entorno}', function ($entorno) {
                                   ->get();
 
     return view('rutinas', compact('entorno', 'perfil', 'todasLasRutinas', 'rutinasRecomendadas', 'objetivoDb'));
-})->name('entrenamientos.rutinas');
+})->where('entorno', 'gym|casa|aire|home|outdoor')->name('entrenamientos.rutinas');
 
 /*
 |--------------------------------------------------------------------------
@@ -222,8 +209,16 @@ Route::middleware('auth')->group(function () {
 
 
 
-    // 1. Mostrar el creador de rutinas
-Route::get('/entrenamientos/crear', function () {
+    // 1. Mostrar el creador de rutinas (solo con los ejercicios del entorno elegido)
+Route::get('/entrenamientos/crear', function (Request $request) {
+    // El entorno llega desde la pantalla de rutinas: /entrenamientos/crear?entorno=gym|casa|aire
+    $entorno = Exercise::normalizeEnvironment($request->query('entorno'));
+
+    if (!$entorno) {
+        return redirect()->route('entrenamientos')
+                         ->with('info', 'Elige primero dónde quieres entrenar.');
+    }
+
     $perfil = Auth::user()->profile;
     
     // El algoritmo de recomendación: Traemos los ejercicios que sirven para su objetivo
@@ -235,15 +230,15 @@ Route::get('/entrenamientos/crear', function () {
         default => 'general_fitness',
     };
 
-    // Traemos TODOS los ejercicios (para que el usuario pueda elegir)
-    $todosLosEjercicios = Exercise::all();
+    // Solo los ejercicios disponibles en ESTE entorno
+    $todosLosEjercicios = Exercise::forEnvironment($entorno)->orderBy('name')->get();
     
     // Marcamos cuáles le recomendamos
     $recomendados = $todosLosEjercicios->filter(function($ex) use ($objetivoDb) {
         return $ex->objective === $objetivoDb;
     })->pluck('id')->toArray();
 
-    return view('crear_rutina', compact('todosLosEjercicios', 'recomendados', 'perfil'));
+    return view('crear_rutina', compact('todosLosEjercicios', 'recomendados', 'perfil', 'entorno'));
 })->name('entrenamientos.crear');
 
 // 2. Guardar la rutina
@@ -255,6 +250,15 @@ Route::post('/entrenamientos/crear', function (Request $request) {
         'difficulty' => 'required|in:beginner,intermediate,advanced',
         'exercises' => 'required|array|min:1'
     ]);
+
+    // Seguridad: todos los ejercicios enviados deben existir en el entorno de la rutina
+    $ids = collect($request->exercises)->pluck('id')->unique();
+    $validos = Exercise::forEnvironment($request->environment)->whereIn('id', $ids)->count();
+
+    if ($validos !== $ids->count()) {
+        return back()->withInput()
+                     ->withErrors(['exercises' => 'Hay ejercicios que no pertenecen a este entorno.']);
+    }
 
     // Crear la rutina
     $routine = Routine::create([
@@ -278,8 +282,9 @@ Route::post('/entrenamientos/crear', function (Request $request) {
         ]);
     }
 
-    return redirect()->route('entrenamientos.rutinas', $request->environment)
-                     ->with('success', '¡Rutina creada con éxito!');
+    // Volvemos a las rutinas del mismo entorno (con el slug en español de la URL)
+    return redirect()->route('entrenamientos.rutinas', Exercise::ENVIRONMENT_SLUGS[$request->environment])
+                     ->with('status', '¡Rutina creada con éxito!');
 })->name('entrenamientos.crear.guardar');
 
 
@@ -352,4 +357,3 @@ Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])
 Route::post('/reset-password', [PasswordResetController::class, 'update'])
     ->middleware('guest')
     ->name('password.update');
-
