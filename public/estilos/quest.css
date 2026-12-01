@@ -71,7 +71,12 @@ body.fq-app {
 .fq-sidebar:hover .fq-nav-label, .fq-sidebar:hover .fq-brand-name, .fq-sidebar:hover .fq-user-label,
 .fq-sidebar:focus-within .fq-nav-label, .fq-sidebar:focus-within .fq-brand-name, .fq-sidebar:focus-within .fq-user-label,
 .fq-sidebar.is-expanded .fq-nav-label, .fq-sidebar.is-expanded .fq-brand-name, .fq-sidebar.is-expanded .fq-user-label { opacity: 1; }
-.fq-sidebar-bottom { display: grid; gap: 8px; margin-top: auto; }
+.fq-sidebar-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: auto;
+}
 .fq-user-link { display: flex; min-height: 54px; align-items: center; gap: 11px; padding: 6px; overflow: hidden; border-top: 1px solid var(--fq-border); white-space: nowrap; }
 .fq-mini-avatar { display: grid; width: 39px; height: 39px; flex: 0 0 39px; place-items: center; border-radius: 14px; background: #EEF2FA; font-size: 1.4rem; }
 .fq-user-label { display: grid; min-width: 0; }
@@ -321,4 +326,18 @@ body.fq-app {
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+/* Escritorio: el menú y el contenido se mueven juntos al abrir. */
+@media (min-width: 761px) {
+    .fq-sidebar:is(:hover, :focus-within, .is-expanded),
+    .fq-sidebar:is(:hover, :focus-within, .is-expanded) ~ .fq-main {
+        transition-duration: 50ms;
+    }
+}
+
+/* Móvil: al pulsar el botón hamburguesa, el menú entra más rápido. */
+@media (max-width: 760px) {
+    .fq-sidebar.is-mobile-open {
+        transition-duration: 80ms;
+    }
 }

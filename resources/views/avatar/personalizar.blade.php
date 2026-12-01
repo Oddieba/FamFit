@@ -1,224 +1,173 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <meta name="theme-color" content="#F5F7FB">
+@extends('layouts.quest')
 
-    <title>Personalizar avatar | FamFit Quest</title>
-    <script src="{{ asset('js/theme.js') }}"></script>
-    <link rel="stylesheet" href="{{ asset('estilos/general.css') }}">
+@section('title', 'Mi vestuario | FamFit Quest')
+
+@push('styles')
     <link rel="stylesheet" href="{{ asset('estilos/estiloavatar.css') }}">
-    <link rel="stylesheet" href="{{ asset('estilos/tema-oscuro.css') }}">
+@endpush
 
-</head>
-<body class="avatar-pagina">
-
+@section('content')
     @php
-        // Menú lateral. Ajusta los nombres de ruta a los de tu routes/web.php.
-        // Si una ruta aún no existe, el enlace apunta a "#" en vez de dar error.
-        $menu = [
-            ['texto' => 'Inicio',        'ruta' => 'menu',           'patrones' => ['menu'],           'icono' => 'inicio',        'color' => '#3EE0C1'],
-            ['texto' => 'Entrenamiento', 'ruta' => 'entrenamientos', 'patrones' => ['entrenamientos'], 'icono' => 'entrenamiento', 'color' => '#3EE0C1'],
-            ['texto' => 'Nutrición',     'ruta' => 'bienestar',      'patrones' => ['bienestar'],      'icono' => 'nutricion',     'color' => '#A7E66D'],
-            ['texto' => 'Perfil',        'ruta' => 'avatar.editar',  'patrones' => ['avatar.*'],       'icono' => 'perfil',        'color' => '#FFFFFF'],
-            ['texto' => 'Ajustes',       'ruta' => 'ajustes',        'patrones' => ['ajustes*'],       'icono' => 'ajustes',       'color' => '#7FA8FF'],
+        $categorias = [
+            'cabello' => 'Cabello',
+            'ropa' => 'Ropa',
+            'accesorios' => 'Accesorios',
+            'colores' => 'Colores',
+        ];
+
+        $prendas = [
+            'ropa_superior' => ['Superior', $ropa_superior],
+            'ropa_inferior' => ['Inferior', $ropa_inferior],
+            'calzado' => ['Calzado', $calzado],
         ];
     @endphp
 
-    <div class="avatar-app">
+    <section class="vestuario" aria-labelledby="titulo-vestuario">
+        <header class="fq-page-heading">
+            <h1 id="titulo-vestuario">Mi vestuario</h1>
 
-        <!-- MENÚ LATERAL -->
-        <aside class="barra-lateral">
-            <a href="{{ Route::has('menu') ? route('menu') : url('/') }}" class="logo-lateral" aria-label="FamFit, ir al inicio">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#A7E66D" d="M2 5c6.5 0 10 3.2 10 8.5C5.5 13.5 2 10.3 2 5z"/>
-                    <path fill="#4ADE80" d="M22 3.5c0 7.5-4.5 12-10 12 0-6.5 3.5-12 10-12z"/>
-                    <path fill="none" stroke="#A7E66D" stroke-width="1.8" stroke-linecap="round" d="M12 21v-7.5"/>
-                </svg>
-                <span>famfit</span>
-            </a>
+            <button
+                type="submit"
+                form="avatar-form"
+                id="btn-guardar"
+                class="fq-button fq-button-primary"
+            >
+                Aplicar cambios
+            </button>
+        </header>
 
-            @foreach ($menu as $item)
-                @php $activo = request()->routeIs(...$item['patrones']); @endphp
-                <a href="{{ Route::has($item['ruta']) ? route($item['ruta']) : '#' }}"
-                   class="nav-item {{ $activo ? 'activo' : '' }}"
-                   style="--icono: {{ $item['color'] }}"
-                   @if ($activo) aria-current="page" @endif>
-                    @include('avatar.partials.icono', ['nombre' => $item['icono']])
-                    <span>{{ $item['texto'] }}</span>
-                </a>
-            @endforeach
+        @if (session('estado') && ! $errors->any())
+            <p class="fq-alert fq-alert-success" role="status">
+                Selección aplicada en esta vista.
+            </p>
+        @endif
 
-            <a href="{{ Route::has('ayuda') ? route('ayuda') : '#' }}"
-               class="nav-item nav-ayuda"
-               style="--icono: #8FA3C7">
-                @include('avatar.partials.icono', ['nombre' => 'ayuda'])
-                <span>Ayuda</span>
-            </a>
-        </aside>
+        <div class="mesa">
+            {{-- Aquí se montará el modelo 3D. --}}
+            <figure class="fq-card probador">
+                <div id="avatar-visor" data-config=""></div>
 
-        <!-- ESCENARIO: aquí va el avatar -->
-        <section class="escenario" aria-label="Vista previa del avatar">
-            {{-- AQUÍ VA EL AVATAR: reemplaza el contenido de este div por tu <img>, <canvas> o visor 3D.
-                 Cada vez que el usuario cambia algo, el JS actualiza data-config y dispara
-                 el evento "avatar:cambio" en document (ver public/js/avatar.js). --}}
-            <div class="avatar-lienzo" id="avatar-visor" role="img" aria-label="Espacio para el avatar" data-config="">
-                <span>Aquí irá tu avatar</span>
-            </div>
-        </section>
+                <figcaption>
+                    <strong>Vista del avatar</strong>
+                    <span>Modelo 3D pendiente</span>
+                </figcaption>
+            </figure>
 
-        <!-- PANEL DE PERSONALIZACIÓN -->
-        <form id="avatar-form" class="editor" method="POST" action="{{ route('avatar.guardar') }}">
-            @csrf
+            <form
+                id="avatar-form"
+                class="fq-card"
+                method="POST"
+                action="{{ route('avatar.guardar') }}"
+            >
+                @csrf
 
-            <h1 class="editor-titulo">Personalizar Avatar</h1>
+                <fieldset class="categorias">
+                    <legend class="sr">Categoría que quieres editar</legend>
 
-            @if (session('estado'))
-                <div class="aviso aviso-exito" role="status">{{ session('estado') }}</div>
-            @endif
-
-            @if ($errors->any())
-                <div class="aviso aviso-error" role="alert">
-                    <strong>Revisa los datos:</strong>
-                    <ul class="lista-errores">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <!-- Pestañas (sin JavaScript: radios + labels) -->
-            <input type="radio" name="pestana-avatar" id="tab-cabello" class="pestana-radio" checked>
-            <input type="radio" name="pestana-avatar" id="tab-ropa" class="pestana-radio">
-            <input type="radio" name="pestana-avatar" id="tab-accesorios" class="pestana-radio">
-            <input type="radio" name="pestana-avatar" id="tab-colores" class="pestana-radio">
-
-            <div class="editor-pestanas">
-                <label for="tab-cabello">Cabello</label>
-                <label for="tab-ropa">Ropa</label>
-                <label for="tab-accesorios">Accesorios</label>
-                <label for="tab-colores">Colores</label>
-            </div>
-
-            <!-- CABELLO -->
-            <section class="editor-panel editor-panel-cabello" aria-label="Cabello">
-                @include('avatar.partials.opciones', [
-                    'campo'         => 'cabello',
-                    'tipo'          => 'radio',
-                    'titulo'        => 'Estilo de cabello',
-                    'opciones'      => $cabellos,
-                    'seleccionados' => [old('cabello', $config['cabello'])],
-                ])
-
-                <fieldset class="editor-grupo caja">
-                    <legend class="editor-grupo-titulo">Ajustes del cabello</legend>
-
-                    <div class="ajuste">
-                        <label class="etiqueta" for="largura_cabello">Largura del cabello</label>
-                        <input type="range" class="deslizador" id="largura_cabello" name="largura_cabello"
-                               min="0" max="100" step="5"
-                               value="{{ old('largura_cabello', $config['largura_cabello']) }}"
-                               style="--v: {{ old('largura_cabello', $config['largura_cabello']) }}%">
-                        <output for="largura_cabello">{{ old('largura_cabello', $config['largura_cabello']) }}%</output>
-                    </div>
-
-                    <div class="ajuste">
-                        <label class="etiqueta" for="volumen_cabello">Volumen</label>
-                        <input type="range" class="deslizador" id="volumen_cabello" name="volumen_cabello"
-                               min="0" max="100" step="5"
-                               value="{{ old('volumen_cabello', $config['volumen_cabello']) }}"
-                               style="--v: {{ old('volumen_cabello', $config['volumen_cabello']) }}%">
-                        <output for="volumen_cabello">{{ old('volumen_cabello', $config['volumen_cabello']) }}%</output>
-                    </div>
+                    @foreach ($categorias as $clave => $nombre)
+                        <label>
+                            <input
+                                type="radio"
+                                name="pestana-avatar"
+                                id="tab-{{ $clave }}"
+                                value="{{ $clave }}"
+                                @checked($loop->first)
+                            >
+                            {{ $nombre }}
+                        </label>
+                    @endforeach
                 </fieldset>
-            </section>
 
-            <!-- ROPA -->
-            <section class="editor-panel editor-panel-ropa" aria-label="Ropa">
+                <section class="grupo-edicion cabello" aria-label="Cabello">
+                    <fieldset class="medidas">
+                        <legend>Ajustes del cabello</legend>
 
-                <!-- Subpestañas: elegir qué prenda editar sin hacer scroll -->
-                <input type="radio" name="subpestana-ropa" id="sub-superior" class="subpestana-radio" checked>
-                <input type="radio" name="subpestana-ropa" id="sub-inferior" class="subpestana-radio">
-                <input type="radio" name="subpestana-ropa" id="sub-calzado" class="subpestana-radio">
+                        @foreach (['largura_cabello' => 'Longitud', 'volumen_cabello' => 'Volumen'] as $campo => $nombre)
+                            <div class="medida">
+                                <label for="{{ $campo }}">{{ $nombre }}</label>
 
-                <div class="subpestanas">
-                    <label for="sub-superior">Superior</label>
-                    <label for="sub-inferior">Inferior</label>
-                    <label for="sub-calzado">Calzado</label>
-                </div>
+                                <output for="{{ $campo }}">
+                                    {{ old($campo, $config[$campo]) }}%
+                                </output>
 
-                <div class="subpanel subpanel-superior">
+                                <input
+                                    type="range"
+                                    id="{{ $campo }}"
+                                    name="{{ $campo }}"
+                                    min="0"
+                                    max="100"
+                                    step="5"
+                                    value="{{ old($campo, $config[$campo]) }}"
+                                >
+                            </div>
+                        @endforeach
+                    </fieldset>
+
                     @include('avatar.partials.opciones', [
-                        'campo'         => 'ropa_superior',
-                        'tipo'          => 'radio',
-                        'titulo'        => 'Parte superior',
-                        'opciones'      => $ropa_superior,
-                        'seleccionados' => [old('ropa_superior', $config['ropa_superior'])],
+                        'campo' => 'cabello',
+                        'tipo' => 'radio',
+                        'titulo' => 'Peinados',
+                        'opciones' => $cabellos,
+                        'seleccionados' => [old('cabello', $config['cabello'])],
                     ])
-                </div>
+                </section>
 
-                <div class="subpanel subpanel-inferior">
+                <section class="grupo-edicion ropa" aria-label="Ropa">
+                    <fieldset class="subcategorias">
+                        <legend class="sr">Tipo de prenda</legend>
+
+                        @foreach ($prendas as $campo => [$nombre, $opciones])
+                            <label>
+                                <input
+                                    type="radio"
+                                    name="subpestana-ropa"
+                                    id="sub-{{ $campo }}"
+                                    value="{{ $campo }}"
+                                    @checked($loop->first)
+                                >
+                                {{ $nombre }}
+                            </label>
+                        @endforeach
+                    </fieldset>
+
+                    @foreach ($prendas as $campo => [$nombre, $opciones])
+                        <div class="subpanel {{ $campo }}">
+                            @include('avatar.partials.opciones', [
+                                'campo' => $campo,
+                                'tipo' => 'radio',
+                                'titulo' => $nombre,
+                                'opciones' => $opciones,
+                                'seleccionados' => [old($campo, $config[$campo])],
+                            ])
+                        </div>
+                    @endforeach
+                </section>
+
+                <section class="grupo-edicion accesorios" aria-label="Accesorios">
                     @include('avatar.partials.opciones', [
-                        'campo'         => 'ropa_inferior',
-                        'tipo'          => 'radio',
-                        'titulo'        => 'Parte inferior',
-                        'opciones'      => $ropa_inferior,
-                        'seleccionados' => [old('ropa_inferior', $config['ropa_inferior'])],
+                        'campo' => 'accesorios',
+                        'tipo' => 'checkbox',
+                        'titulo' => 'Accesorios disponibles',
+                        'opciones' => $accesorios,
+                        'seleccionados' => (array) old('accesorios', $config['accesorios']),
                     ])
-                </div>
+                </section>
 
-                <div class="subpanel subpanel-calzado">
-                    @include('avatar.partials.opciones', [
-                        'campo'         => 'calzado',
-                        'tipo'          => 'radio',
-                        'titulo'        => 'Calzado',
-                        'opciones'      => $calzado,
-                        'seleccionados' => [old('calzado', $config['calzado'])],
-                    ])
-                </div>
-            </section>
+                <section class="grupo-edicion colores" aria-label="Colores">
+                    @foreach (['color_cabello' => 'Color del cabello', 'color_ropa' => 'Color de la ropa'] as $campo => $nombre)
+                        @include('avatar.partials.paleta', [
+                            'campo' => $campo,
+                            'titulo' => $nombre,
+                            'colores' => $colores,
+                            'seleccionado' => old($campo, $config[$campo]),
+                        ])
+                    @endforeach
+                </section>
+            </form>
+        </div>
+    </section>
+@endsection
 
-            <!-- ACCESORIOS -->
-            <section class="editor-panel editor-panel-accesorios" aria-label="Accesorios">
-                @include('avatar.partials.opciones', [
-                    'campo'         => 'accesorios',
-                    'tipo'          => 'checkbox',
-                    'titulo'        => 'Accesorios disponibles',
-                    'opciones'      => $accesorios,
-                    'seleccionados' => old('accesorios', $config['accesorios']),
-                    'clase'         => 'opciones-compactas',
-                ])
-            </section>
-
-            <!-- COLORES -->
-            <section class="editor-panel editor-panel-colores" aria-label="Colores">
-                @include('avatar.partials.paleta', [
-                    'campo'        => 'color_cabello',
-                    'titulo'       => 'Color del cabello',
-                    'colores'      => $colores,
-                    'seleccionado' => old('color_cabello', $config['color_cabello']),
-                ])
-
-                @include('avatar.partials.paleta', [
-                    'campo'        => 'color_ropa',
-                    'titulo'       => 'Color de la ropa',
-                    'colores'      => $colores,
-                    'seleccionado' => old('color_ropa', $config['color_ropa']),
-                ])
-            </section>
-
-            <div class="editor-acciones">
-                <button type="submit" class="btn-guardar" id="btn-guardar" data-estado="">
-                    <span class="btn-capa btn-normal">Guardar cambios</span>
-                    <span class="btn-capa btn-ok" aria-hidden="true">✓ Guardado</span>
-                </button>
-            </div>
-        </form>
-
-    </div>
-
-    <script src="{{ asset('js/avatar.js') }}"></script>
-</body>
-</html>
+@push('scripts')
+    <script src="{{ asset('js/avatar.js') }}" defer></script>
+@endpush

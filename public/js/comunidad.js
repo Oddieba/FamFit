@@ -1,24 +1,33 @@
 const sectionTitles = {
     discover: 'Descubrir personas', friends: 'Mis amistades',
     incoming: 'Solicitudes de amistad', outgoing: 'Solicitudes de amistad',
+    blocked: 'Personas que bloqueaste',
 };
 const actions = {
-    discover: [['send', 'Agregar']],
-    friends: [['remove', 'Eliminar amistad']],
-    incoming: [['accept', 'Aceptar'], ['reject', 'Rechazar']],
-    outgoing: [['cancel', 'Cancelar solicitud']],
+    discover: [['send', 'Agregar'], ['block', 'Bloquear']],
+    friends: [['remove', 'Eliminar amistad'], ['block', 'Bloquear']],
+    incoming: [['accept', 'Aceptar'], ['reject', 'Rechazar'], ['block', 'Bloquear']],
+    outgoing: [['cancel', 'Cancelar solicitud'], ['block', 'Bloquear']],
+    blocked: [['unblock', 'Desbloquear']],
 };
 const confirmations = {
     send: 'Solicitud enviada.', accept: 'Ya son amigos.', reject: 'Solicitud rechazada.',
     cancel: 'Solicitud cancelada.', remove: 'Amistad eliminada.',
+    block: 'Cuenta bloqueada. Puedes gestionarla en Bloqueados.', unblock: 'Cuenta desbloqueada.',
+};
+const confirmDetails = {
+    remove: 'Esta persona dejará de aparecer en tus amistades.',
+    block: 'Se eliminará cualquier amistad o solicitud pendiente entre ustedes. Mientras dure el bloqueo, no podrán encontrarse en Descubrir ni enviarse solicitudes.',
+    unblock: 'Si no queda otro bloqueo, podrán encontrarse de nuevo por su alias. Para volver a ser amigos tendrán que enviar una nueva solicitud.',
 };
 const empty = {
-    discover: ['Por ahora no hay personas nuevas', 'Aquí aparecerán las personas que hagan visible su perfil.'],
+    discover: ['Por ahora no hay personas nuevas', 'Puedes consultar tus contactos en Amistades y tus invitaciones en Solicitudes.'],
     friends: ['Tu círculo empieza aquí', 'Busca a alguien en Descubrir y envíale una solicitud.'],
     incoming: ['Estás al día', 'Aquí podrás aceptar o rechazar las solicitudes que recibas.'],
     outgoing: ['Sin solicitudes enviadas', 'Las invitaciones pendientes de respuesta aparecerán aquí.'],
+    blocked: ['No has bloqueado a nadie', 'Cuando bloquees una cuenta, podrás desbloquearla aquí.'],
 };
-const fragments = {discover: 'descubrir', friends: 'amistades', incoming: 'recibidas', outgoing: 'enviadas'};
+const fragments = {discover: 'descubrir', friends: 'amistades', incoming: 'recibidas', outgoing: 'enviadas', blocked: 'bloqueados'};
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -43,11 +52,16 @@ function backend(root) {
         return response.json();
     }
     return {
-        list({list, q, page}) {
+        list({list, q, page}) { 
             const url = new URL(root.dataset.people, location.href);
             url.search = new URLSearchParams({list, q, page});
             return request(url);
-        },
+        }, report(form) {
+    return request(form.action, {
+        method: 'POST',
+        body: new FormData(form),   
+    });
+    },
         update(person, action) {
             return request(root.dataset.friendship, {
                 method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': root.dataset.token},
@@ -64,7 +78,52 @@ export function mountCommunity(root, api = backend(root)) {
     const paging = root.querySelector('.cm-paging');
     const dialog = root.querySelector('dialog');
     let list = 'discover', q = '', page = 1, lastRead = 0, saving = false;
-    let removal = null;
+    let pendingAction = null;
+    const reportDialog = root.querySelector('#cm-report');
+const reportForm = reportDialog.querySelector('form');
+const reportError = reportForm.querySelector('[role="alert"]');
+const sendReport = reportForm.querySelector('[type="submit"]');
+const cancelReport = reportForm.querySelector('[type="button"]');
+
+function openReport(person) {
+    reportForm.reset();
+    reportForm.elements.person.value = person.id;
+    reportForm.querySelector('h2 span').textContent = '@' + person.username;
+    reportError.textContent = '';
+    reportDialog.showModal();
+}
+
+cancelReport.addEventListener('click', () => reportDialog.close());
+
+reportDialog.addEventListener('cancel', event => {
+    if (sendReport.disabled) event.preventDefault();
+});
+
+reportForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sendReport.disabled) return;
+
+    sendReport.disabled = true;
+    cancelReport.disabled = true;
+    reportError.textContent = '';
+
+    try {
+        const result = await api.report(reportForm);
+        reportDialog.close();
+        notice.textContent = result.message;
+    } catch (error) {
+        if (error.status === 422) {
+            reportError.textContent = 'Revisa el motivo y el límite de 500 caracteres.';
+        } else if (error.status === 404) {
+            reportError.textContent = 'La cuenta ya no está disponible.';
+        } else {
+            reportError.textContent = 'No pudimos enviar el reporte. Revisa tu conexión y tu sesión.';
+        }
+    } finally {
+        sendReport.disabled = false;
+        cancelReport.disabled = false;
+    }
+});
 
     function showEmpty(title, detail, buttonText, onClick) {
         const card = element('div', 'cm-empty');
@@ -96,15 +155,39 @@ export function mountCommunity(root, api = backend(root)) {
             button.disabled = saving;
             button.setAttribute('aria-label', label + ' · @' + person.username);
             button.addEventListener('click', () => {
-                if (action === 'remove') {
-                    removal = person;
-                    dialog.querySelector('p').textContent = 'Dejarás de tener a @' + person.username + ' en tu círculo.';
+                if (confirmDetails[action]) {
+                    pendingAction = {person, action};
+                    dialog.querySelector('h2').textContent = '¿' + label + (action === 'remove' ? ' con @' : ' a @') + person.username + '?';
+                    dialog.querySelector('p').textContent = confirmDetails[action];
+                    dialog.querySelector('[value="confirm"]').textContent = label;
                     dialog.showModal();
                 } else update(person, action);
             });
             buttons.append(button);
         });
-        card.append(avatar, identity, buttons);
+        const reportButton = element('button', 'cm-report-link');
+reportButton.type = 'button';
+reportButton.title = 'Reportar a @' + person.username;
+reportButton.setAttribute('aria-label', reportButton.title);
+
+reportButton.innerHTML = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 21V4m0 1c5-3 8 3 14 0v9c-6 3-9-3-14 0"/>
+    </svg>
+    <span>Reportar</span>
+`;
+
+reportButton.addEventListener('click', () => openReport(person));
+card.append(avatar, identity, reportButton, buttons);
+if (list !== 'blocked') {
+    const link = element('a', 'cm-profile-link');
+
+    link.href = root.dataset.people + '/' + person.id;
+    link.setAttribute('aria-label', 'Ver perfil de @' + person.username);
+
+    card.prepend(link);
+    link.append(avatar, identity);
+}
         return card;
     }
 
@@ -152,7 +235,7 @@ export function mountCommunity(root, api = backend(root)) {
             notice.textContent = confirmations[action];
         } catch (error) {
             notice.textContent = [404, 409].includes(error.status)
-                ? 'La solicitud o la visibilidad del perfil cambió. Actualizamos la lista.'
+                ? 'Esta acción ya no está disponible. Actualizamos la lista.'
                 : (error.message || 'Revisa tu conexión y vuelve a intentarlo.');
         } finally {
             saving = false;
@@ -192,8 +275,8 @@ export function mountCommunity(root, api = backend(root)) {
         page += Number(button.dataset.page); refresh();
     }));
     dialog.addEventListener('close', () => {
-        if (dialog.returnValue === 'remove' && removal) update(removal, 'remove');
-        removal = null; dialog.returnValue = '';
+        if (dialog.returnValue === 'confirm' && pendingAction) update(pendingAction.person, pendingAction.action);
+        pendingAction = null; dialog.returnValue = '';
     });
     select(fromLocation());
 }
