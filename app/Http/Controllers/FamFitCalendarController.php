@@ -124,7 +124,7 @@ class FamFitCalendarController extends Controller
         abort_unless($activity->user_id === $request->user()->id, 403);
 
         $data = $this->validatedData($request);
-        $scheduleChanged = $activity->activity_date->toDateString() !== $data['activity_date']
+        $scheduleChanged = Carbon::parse((string) $activity->getRawOriginal('activity_date'))->toDateString() !== $data['activity_date']
             || substr((string) $activity->start_time, 0, 5) !== $data['start_time']
             || substr((string) $activity->end_time, 0, 5) !== $data['end_time'];
 

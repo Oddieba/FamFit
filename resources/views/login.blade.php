@@ -101,7 +101,7 @@
                             autocomplete="email"
                             required
                         >
-                     </div>  
+                    </div>  
 
                     <div class="grupo-input grupo-formulario">
                         <label class="etiqueta" for="contrasena">
