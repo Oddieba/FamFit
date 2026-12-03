@@ -4,6 +4,18 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+ * Columnas estándar del proyecto (regla del instructor):
+ *   id          → identificador
+ *   created_at  → cuándo se creó
+ *   created_by  → quién lo creó (FK a users, nullable: filas del sistema/seeders = NULL)
+ *   is_active   → estado activo/inactivo (true = activo)
+ *   updated_at  → solo en tablas cuyos registros se editan
+ *
+ * Excepciones: password_reset_tokens y sessions son tablas internas de Laravel
+ * y no se modifican. users usa su columna `status` (active/suspended/pending_deletion)
+ * como estado, por lo que no lleva is_active.
+ */
 return new class extends Migration
 {
     public function up(): void
@@ -13,6 +25,10 @@ return new class extends Migration
             $table->tinyIncrements('id');
             $table->string('name', 30)->unique();
             $table->string('description', 150)->nullable();
+            $table->boolean('is_active')->default(true);
+            // La FK a users se agrega al final de up(), porque users aún no existe aquí
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamps();
         });
 
         // 2. Usuarios
@@ -32,14 +48,19 @@ return new class extends Migration
             $table->timestamp('locked_until')->nullable();
             $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete(); // autorreferencia
             $table->timestamps();
-            $table->unsignedBigInteger('created_by')->nullable();
             $table->softDeletes();
-            
+
             $table->foreign('role_id')->references('id')->on('roles');
         });
 
-        // 3. Recuperación de contraseñas
+        // FK diferida de roles → users
+        Schema::table('roles', function (Blueprint $table) {
+            $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
+        });
+
+        // 3. Recuperación de contraseñas (tabla interna de Laravel, sin cambios)
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->id();
             $table->string('email', 190)->unique();
@@ -47,7 +68,7 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
         });
 
-        // 4. Sesiones
+        // 4. Sesiones (tabla interna de Laravel, sin cambios)
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();
@@ -81,12 +102,12 @@ return new class extends Migration
             $table->boolean('show_achievements')->default(false);
             $table->boolean('show_streak')->default(false);
             $table->boolean('show_progress')->default(false);
-            $table->unsignedBigInteger('created_by')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
 
-        // 6. Configuración de usuario
+        // 6. Configuración de usuario (id = id del usuario)
         Schema::create('user_settings', function (Blueprint $table) {
             $table->unsignedBigInteger('id')->primary();
             $table->boolean('notify_reminders')->default(true);
@@ -98,12 +119,15 @@ return new class extends Migration
             $table->enum('preferred_environment', ['home', 'outdoor', 'gym'])->nullable();
             $table->unsignedSmallInteger('sleep_goal_minutes')->nullable();
             $table->unsignedSmallInteger('hydration_step_ml')->default(250);
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
 
             $table->foreign('id')->references('id')->on('users')->onDelete('cascade');
         });
 
-        // 7. Estadísticas
+        // 7. Estadísticas (id = id del usuario)
         Schema::create('user_stats', function (Blueprint $table) {
             $table->unsignedBigInteger('id')->primary();
             $table->unsignedInteger('xp_total')->default(0);
@@ -112,6 +136,9 @@ return new class extends Migration
             $table->unsignedSmallInteger('current_streak')->default(0);
             $table->unsignedSmallInteger('longest_streak')->default(0);
             $table->date('last_activity_date')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('created_at')->useCurrent();
             $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
 
             $table->foreign('id')->references('id')->on('users')->onDelete('cascade');
@@ -125,6 +152,14 @@ return new class extends Migration
         Schema::dropIfExists('profiles');
         Schema::dropIfExists('sessions');
         Schema::dropIfExists('password_reset_tokens');
+
+        // roles → users: hay que soltar la FK antes de borrar users
+        if (Schema::hasTable('roles')) {
+            Schema::table('roles', function (Blueprint $table) {
+                $table->dropForeign(['created_by']);
+            });
+        }
+
         Schema::dropIfExists('users');
         Schema::dropIfExists('roles');
     }
