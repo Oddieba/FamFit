@@ -34,6 +34,7 @@ class User extends Authenticatable
         'email',
         'password',
         'theme',
+        'profile_visible',
         'terms_accepted_at',
         'privacy_accepted_at',
     ];

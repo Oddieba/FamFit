@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rules\Password;
 
@@ -49,16 +51,31 @@ class RegisteredUserController extends Controller
             }
         }
 
-        // 2. Creamos al usuario
-        $usuario = User::create($atributos);
-
-        // 3. Creamos su perfil inmediatamente (aquí guardamos la privacidad)
         $visibilidad = $request->boolean('visible') ? 'community' : 'private';
-        
-        $usuario->profile()->create([
-            'profile_visibility' => $visibilidad,
-            'schedule_visibility' => 'private', // Por defecto, el horario siempre es privado
-        ]);
+
+        if (Schema::hasColumn('users', 'profile_visible')) {
+            $atributos['profile_visible'] = $visibilidad === 'community';
+        }
+
+        if (Schema::hasColumn('users', 'role_id')) {
+            $rolUsuario = Role::firstOrCreate(
+                ['name' => 'Usuario'],
+                ['description' => 'Usuario registrado']
+            );
+            $atributos['role_id'] = $rolUsuario->id;
+        }
+
+        // 2. Creamos al usuario y su perfil como una sola operación
+        $usuario = DB::transaction(function () use ($atributos, $visibilidad): User {
+            $usuario = User::create($atributos);
+
+            $usuario->profile()->create([
+                'profile_visibility' => $visibilidad,
+                'schedule_visibility' => 'private',
+            ]);
+
+            return $usuario;
+        });
 
         // 4. Iniciamos sesión
         Auth::login($usuario);
