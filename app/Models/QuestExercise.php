@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class QuestExercise extends Model
 {
     protected $fillable = [
+        'quest_routine_id',
         'name',
         'day_of_week',
         'sets',

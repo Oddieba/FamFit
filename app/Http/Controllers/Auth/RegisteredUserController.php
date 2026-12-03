@@ -51,29 +51,17 @@ class RegisteredUserController extends Controller
             }
         }
 
-        $visibilidad = $request->boolean('visible') ? 'community' : 'private';
-
-        if (Schema::hasColumn('users', 'profile_visible')) {
-            $atributos['profile_visible'] = $visibilidad === 'community';
-        }
-
-        if (Schema::hasColumn('users', 'role_id')) {
-            $rolUsuario = Role::firstOrCreate(
-                ['name' => 'Usuario'],
-                ['description' => 'Usuario registrado']
-            );
-            $atributos['role_id'] = $rolUsuario->id;
-        }
-
-        // 2. Creamos al usuario y su perfil como una sola operación
-        $usuario = DB::transaction(function () use ($atributos, $visibilidad): User {
-            $usuario = User::create($atributos);
-
+        $visible = $request->boolean('visible');
+        $usuario = DB::transaction(function () use ($atributos, $visible) {
+            $usuario = new User($atributos);
+            if (Schema::hasColumn('users', 'profile_visible')) {
+                $usuario->profile_visible = $visible;
+            }
+            $usuario->save();
             $usuario->profile()->create([
-                'profile_visibility' => $visibilidad,
+                'profile_visibility' => $visible ? 'community' : 'private',
                 'schedule_visibility' => 'private',
             ]);
-
             return $usuario;
         });
 
