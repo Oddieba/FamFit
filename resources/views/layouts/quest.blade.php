@@ -13,6 +13,7 @@
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('estilos/apariencia.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('estilos/sin-scroll.css') }}">
 </head>
 <body @class(['fq-app', 'fq-profile-mode' => request()->routeIs('perfil*')])>
     <button class="fq-mobile-toggle" id="fqMobileToggle" type="button" aria-label="Abrir menú" aria-controls="fqSidebar" aria-expanded="false">
