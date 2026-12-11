@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
-<body class="fq-app">
+<body @class(['fq-app', 'fq-profile-mode' => request()->routeIs('perfil*')])>
     <button class="fq-mobile-toggle" id="fqMobileToggle" type="button"
             aria-label="Abrir menú" aria-controls="fqSidebar" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">

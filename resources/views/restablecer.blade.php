@@ -7,7 +7,6 @@
   <script src="{{ asset('js/theme.js') }}"></script>
   <link rel="stylesheet" href="{{ asset('estilos/general.css') }}">
   <link rel="stylesheet" href="{{ asset('estilos/tema-oscuro.css') }}">
-  <link rel="stylesheet" href="{{ asset('estilos/sin-scroll.css') }}">
 </head>
 
 <body>

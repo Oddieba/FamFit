@@ -120,7 +120,6 @@
             font-size: 14px;
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('estilos/sin-scroll.css') }}">
 </head>
 
 <body>
