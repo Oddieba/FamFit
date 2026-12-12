@@ -27,7 +27,7 @@
                 </div>
 
                 <img
-                    src="{{ asset('imagenes/aas.png') }}"
+                    src="{{ asset('imagenes/icono.png') }}"
                     class="ilustracion-logo"
                     alt="Logo FamFit"
                 >
@@ -41,17 +41,17 @@
                 <div class="beneficios">
 
                     <div class="beneficio">
-                        <span>🏋🏿‍♀️</span>
+                        <span></span>
                         <p>Entrena a tu propio ritmo</p>
                     </div>
 
                     <div class="beneficio">
-                        <span>📆</span>
+                        <span></span>
                         <p>Organiza tus hábitos saludables</p>
                     </div>
 
                     <div class="beneficio">
-                        <span>🏆</span>
+                        <span></span>
                         <p>Supera retos y comparte tus logros</p>
                     </div>
 

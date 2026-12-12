@@ -1,0 +1,429 @@
+html[data-fq-theme] {
+    color-scheme: var(--fq-color-scheme);
+    --fondo-principal: var(--fq-bg);
+    --fondo-tarjetas: var(--fq-surface);
+    --texto-principal: var(--fq-text);
+    --texto-secundario: var(--fq-muted);
+    --borde: var(--fq-border);
+    --sombra: var(--fq-shadow);
+}
+
+html[data-fq-theme] body.fq-app {
+    background: var(--fq-bg);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-sidebar {
+    border-color: var(--fq-border);
+    background: var(--fq-menu-bg);
+    box-shadow: var(--fq-shadow);
+}
+
+html[data-fq-theme] .fq-brand-name,
+html[data-fq-theme] .fq-user-label b,
+html[data-fq-theme] .fq-sidebar .fq-nav-link,
+html[data-fq-theme] .fq-logout {
+    color: var(--fq-menu-text);
+}
+
+html[data-fq-theme] .fq-brand-mark {
+    background: var(--fq-primary);
+    color: var(--fq-button-text);
+}
+
+html[data-fq-theme] .fq-nav-link:hover,
+html[data-fq-theme] .fq-logout:hover,
+html[data-fq-theme] .fq-menu-toggle:hover,
+html[data-fq-theme] .fq-mobile-toggle:hover {
+    background: var(--fq-hover);
+    color: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-nav-link.is-active {
+    background: var(--fq-selected);
+    color: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-user-link {
+    border-color: var(--fq-border);
+}
+
+html[data-fq-theme] .fq-mini-avatar,
+html[data-fq-theme] .fq-mobile-toggle,
+html[data-fq-theme] .fq-menu-toggle {
+    background: var(--fq-surface-muted);
+    color: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-card,
+html[data-fq-theme] .fq-profile-card,
+html[data-fq-theme] .fq-profile-hero {
+    border-color: var(--fq-border);
+    background-color: var(--fq-surface);
+    box-shadow: var(--fq-shadow);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-card-heading h2,
+html[data-fq-theme] .fq-page-heading h1,
+html[data-fq-theme] .fq-app h2,
+html[data-fq-theme] .fq-app h3,
+html[data-fq-theme] .fq-setting-row strong,
+html[data-fq-theme] .fq-field-label,
+html[data-fq-theme] .fq-app label {
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-muted,
+html[data-fq-theme] .fq-setting-row small,
+html[data-fq-theme] .fq-page-heading .fq-muted {
+    color: var(--fq-muted);
+}
+
+html[data-fq-theme] .fq-eyebrow,
+html[data-fq-theme] .fq-text-link,
+html[data-fq-theme] .fq-profile-mode .fq-profile-eyebrow {
+    color: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-card-icon,
+html[data-fq-theme] .fq-empty-icon,
+html[data-fq-theme] .fq-level-pill,
+html[data-fq-theme] .fq-exercise-number {
+    border-color: var(--fq-border);
+    background: var(--fq-icon-bg);
+    color: var(--fq-icon-text);
+}
+
+html[data-fq-theme] .fq-button-primary,
+html[data-fq-theme] .fq-profile-edit-button,
+html[data-fq-theme] .fq-profile-button-primary {
+    background: var(--fq-primary);
+    color: var(--fq-button-text) !important;
+}
+
+html[data-fq-theme] .fq-button-primary:hover,
+html[data-fq-theme] .fq-profile-edit-button:hover,
+html[data-fq-theme] .fq-profile-button-primary:hover {
+    background: var(--fq-primary-dark);
+    color: var(--fq-button-text) !important;
+}
+
+html[data-fq-theme] .fq-button-light,
+html[data-fq-theme] .fq-profile-button-light,
+html[data-fq-theme] .fq-profile-search,
+html[data-fq-theme] .fq-profile-icon-button {
+    border-color: var(--fq-border);
+    background: var(--fq-button-secondary-bg);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-button-light:hover,
+html[data-fq-theme] .fq-profile-button-light:hover,
+html[data-fq-theme] .fq-profile-icon-button:hover {
+    background: var(--fq-button-hover);
+}
+
+html[data-fq-theme] .fq-button-danger {
+    background: var(--fq-danger);
+    color: #FFFFFF !important;
+}
+
+html[data-fq-theme] .fq-input,
+html[data-fq-theme] .fq-app input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+html[data-fq-theme] .fq-app select,
+html[data-fq-theme] .fq-app textarea {
+    border-color: var(--fq-input-border);
+    background: var(--fq-input-bg);
+    color: var(--fq-input-text);
+}
+
+html[data-fq-theme] .fq-app input::placeholder,
+html[data-fq-theme] .fq-app textarea::placeholder {
+    color: var(--fq-muted);
+    opacity: 1;
+}
+
+html[data-fq-theme] .fq-setting-row,
+html[data-fq-theme] .fq-customize-form,
+html[data-fq-theme] .fq-profile-bio,
+html[data-fq-theme] .fq-profile-history {
+    border-color: var(--fq-border);
+}
+
+html[data-fq-theme] .fq-switch > span {
+    background: var(--fq-border);
+}
+
+html[data-fq-theme] .fq-switch input:checked + span {
+    background: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-progress-track,
+html[data-fq-theme] .fq-profile-xp-track,
+html[data-fq-theme] .fq-profile-sleep-track {
+    background: var(--fq-surface-muted);
+}
+
+html[data-fq-theme] .fq-progress-track > span,
+html[data-fq-theme] .fq-profile-xp-track > span {
+    background: var(--fq-progress);
+}
+
+html[data-fq-theme] .fq-exercise-editor,
+html[data-fq-theme] .fq-avatar-choice span,
+html[data-fq-theme] .fq-profile-metric,
+html[data-fq-theme] .fq-profile-results-grid > div {
+    border-color: var(--fq-border);
+    background: var(--fq-surface-muted);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-exercise-editor {
+    background: var(--fq-surface-subtle);
+}
+
+html[data-fq-theme] .fq-exercise-card.is-complete,
+html[data-fq-theme] .fq-alert-success,
+html[data-fq-theme] .fq-profile-calendar-day.is-complete {
+    border-color: var(--fq-border);
+    background: var(--fq-success-bg);
+    color: var(--fq-success-text);
+}
+
+html[data-fq-theme] .fq-alert-success {
+    color: var(--fq-success-text);
+}
+
+html[data-fq-theme] .fq-alert-error {
+    border-color: var(--fq-border);
+    background: var(--fq-error-bg);
+    color: var(--fq-error-text);
+}
+
+html[data-fq-theme] .fq-danger-zone {
+    border-color: var(--fq-border);
+}
+
+html[data-fq-theme] .fq-dialog,
+html[data-fq-theme] .fq-profile-edit-dialog,
+html[data-fq-theme] .fq-profile-retake-dialog {
+    border-color: var(--fq-border);
+    background: var(--fq-surface);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-dialog::backdrop,
+html[data-fq-theme] .fq-profile-edit-dialog::backdrop,
+html[data-fq-theme] .fq-profile-retake-dialog::backdrop {
+    background: var(--fq-overlay);
+}
+
+html[data-fq-theme] table th,
+html[data-fq-theme] table td,
+html[data-fq-theme] .fq-calendar-cell,
+html[data-fq-theme] .fq-profile-calendar-day {
+    border-color: var(--fq-border);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-calendar-cell,
+html[data-fq-theme] .fq-calendar-day.is-selected,
+html[data-fq-theme] .fq-profile-calendar-day.is-today {
+    background: var(--fq-selected);
+}
+
+html[data-fq-theme] .fq-calendar-day:hover {
+    border-color: var(--fq-border);
+    background: var(--fq-hover);
+}
+
+html[data-fq-theme] .fq-calendar-day.is-outside {
+    color: var(--fq-muted);
+}
+
+html[data-fq-theme] .fq-calendar-day.is-today:not(.is-selected) > span:first-child {
+    background: var(--fq-success-bg);
+    color: var(--fq-success-text);
+}
+
+html[data-fq-theme] .fq-calendar-markers i,
+html[data-fq-theme] .fq-calendar-legend i {
+    background: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-calendar-markers i.is-completed,
+html[data-fq-theme] .fq-calendar-legend i.is-completed,
+html[data-fq-theme] .fq-calendar-dot.is-done {
+    background: var(--fq-success-bg);
+    color: var(--fq-success-text);
+}
+
+html[data-fq-theme] .fq-calendar-dot {
+    border-color: var(--fq-border);
+    color: var(--fq-success-text);
+}
+
+html[data-fq-theme] .ff-calendar-content {
+    --ff-primary: var(--fq-primary);
+    --ff-background: var(--fq-bg);
+    --ff-surface: var(--fq-surface);
+    --ff-surface-muted: var(--fq-surface-muted);
+    --ff-text-primary: var(--fq-text);
+    --ff-text-secondary: var(--fq-muted);
+    --ff-border: var(--fq-border);
+    --ff-success: var(--fq-progress);
+    --ff-habit: var(--fq-primary);
+    --ff-danger: var(--fq-danger);
+    --ff-shadow: var(--fq-shadow);
+}
+
+html[data-fq-theme] .ff-icon-btn,
+html[data-fq-theme] .ff-today-btn,
+html[data-fq-theme] .ff-zoom-button,
+html[data-fq-theme] .ff-zoom-reset {
+    border-color: var(--fq-border);
+    background: var(--fq-surface);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .ff-btn-primary {
+    background: var(--fq-primary);
+    color: var(--fq-button-text);
+}
+
+html[data-fq-theme] .ff-btn-primary:hover {
+    background: var(--fq-primary-dark);
+    color: var(--fq-button-text);
+}
+
+html[data-fq-theme] .ff-btn-ghost,
+html[data-fq-theme] .ff-zoom-controls {
+    background: var(--fq-surface-muted);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .ff-calendar-content .ff-event {
+    color: var(--fq-primary);
+}
+
+html[data-fq-theme] .fq-app a:focus-visible,
+html[data-fq-theme] .fq-app button:focus-visible,
+html[data-fq-theme] .fq-app input:focus-visible,
+html[data-fq-theme] .fq-app select:focus-visible,
+html[data-fq-theme] .fq-app textarea:focus-visible {
+    outline-color: var(--fq-focus-ring);
+}
+
+html[data-fq-theme] body.fq-profile-mode {
+    --fqp-surface: var(--fq-surface);
+    --fqp-text: var(--fq-text);
+    --fqp-muted: var(--fq-muted);
+    --fqp-border: var(--fq-border);
+    --fqp-blue: var(--fq-primary);
+    --fqp-pale-blue: var(--fq-selected);
+    --fqp-pale-green: var(--fq-success-bg);
+    --fqp-shadow: var(--fq-shadow);
+}
+
+html[data-fq-theme] .fq-profile-avatar,
+html[data-fq-theme] .fq-profile-photo-editor,
+html[data-fq-theme] .fq-profile-level-mark,
+html[data-fq-theme] .fq-profile-today-mission,
+html[data-fq-theme] .fq-profile-routine-note,
+html[data-fq-theme] .fq-profile-calendar-legend {
+    background-color: var(--fq-surface-muted);
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] .fq-profile-avatar {
+    border-color: var(--fq-surface);
+}
+
+html[data-fq-theme] .fq-profile-metric-icon,
+html[data-fq-theme] .fq-profile-heading-icon,
+html[data-fq-theme] .fq-profile-small-icon,
+html[data-fq-theme] .fq-profile-average,
+html[data-fq-theme] .fq-profile-today-icon {
+    background-color: var(--fq-icon-bg);
+    color: var(--fq-icon-text);
+}
+
+html[data-fq-theme] .fq-profile-level,
+html[data-fq-theme] .fq-profile-calendar-day.is-today {
+    color: var(--fq-primary);
+}
+
+html[data-fq-theme] .community {
+    --cm-ink: var(--fq-text);
+    --cm-muted: var(--fq-muted);
+    --cm-line: var(--fq-border);
+    --cm-surface: var(--fq-surface);
+    --cm-soft: var(--fq-surface-muted);
+    --cm-deep: var(--fq-surface-muted);
+    --cm-lime: var(--fq-primary);
+    --cm-link: var(--fq-primary);
+}
+
+html[data-fq-theme] .community .cm-circle,
+html[data-fq-theme] .community .cm-circle h2 {
+    color: var(--fq-text);
+}
+
+html[data-fq-theme] body:has(.community) {
+    background: var(--fq-bg);
+    color: var(--fq-text);
+}
+
+.fq-theme-settings-summary {
+    position: relative;
+    cursor: pointer;
+    list-style: none;
+}
+
+.fq-theme-settings-summary::-webkit-details-marker { display: none; }
+.fq-theme-settings-summary > div { min-width: 0; }
+.fq-theme-settings-summary > div > small { display: block; margin-top: 5px; color: var(--fq-muted); font-size: .82rem; }
+.fq-theme-settings-count { margin-left: auto; padding: 6px 10px; border: 1px solid var(--fq-border); border-radius: 999px; color: var(--fq-muted); font-size: .75rem; font-weight: 750; white-space: nowrap; }
+.fq-theme-settings-chevron { color: var(--fq-muted); transition: transform .18s ease; }
+.fq-theme-settings-card[open] .fq-theme-settings-chevron { transform: rotate(180deg); }
+.fq-theme-settings-content { padding-top: 20px; }
+.fq-theme-description { margin: 0 0 20px; color: var(--fq-muted); font-size: .9rem; }
+.fq-theme-picker { display: grid; gap: 24px; }
+.fq-theme-category-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; margin-bottom: 12px; }
+.fq-theme-category-heading h3 { margin: 0; color: var(--fq-text); font-size: 1rem; }
+.fq-theme-category-heading p { margin: 0; color: var(--fq-muted); font-size: .78rem; }
+.fq-theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; }
+.fq-theme-option { min-width: 0; overflow: hidden; border: 1px solid var(--fq-border); border-radius: 14px; background: var(--fq-surface); transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.fq-theme-option:hover { transform: translateY(-2px); border-color: var(--fq-primary); }
+.fq-theme-option.is-selected { border-color: var(--fq-primary); box-shadow: 0 0 0 2px var(--fq-selected); }
+.fq-theme-preview { display: flex; height: 83px; gap: 9px; padding: 10px; border-bottom: 1px solid var(--preview-border); background: var(--preview-bg); }
+.fq-theme-preview-sidebar { width: 22px; flex: 0 0 22px; border: 1px solid var(--preview-border); border-radius: 7px; background: var(--preview-surface); }
+.fq-theme-preview-content { display: grid; flex: 1; grid-template-columns: 1fr 30%; grid-template-rows: 12px 1fr 9px; gap: 6px; padding: 8px; border: 1px solid var(--preview-border); border-radius: 8px; background: var(--preview-surface); }
+.fq-theme-preview-content i { width: 58%; border-radius: 5px; background: var(--preview-accent); }
+.fq-theme-preview-content b { grid-column: 1; width: 78%; border-radius: 4px; background: var(--preview-text); opacity: .8; }
+.fq-theme-preview-content small { grid-column: 1 / -1; width: 100%; border-radius: 4px; background: var(--preview-border); }
+.fq-theme-option-footer { display: flex; min-height: 60px; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; }
+.fq-theme-option-footer > div { display: grid; min-width: 0; gap: 2px; }
+.fq-theme-option-footer strong { overflow: hidden; color: var(--fq-text); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.fq-theme-option-footer small { color: var(--fq-muted); font-size: .67rem; }
+.fq-theme-apply { min-height: 34px; padding: 6px 10px; border: 1px solid var(--fq-border); border-radius: 9px; background: var(--fq-surface-muted); color: var(--fq-text); font-size: .72rem; font-weight: 750; cursor: pointer; }
+.fq-theme-option.is-selected .fq-theme-apply { border-color: var(--fq-primary); background: var(--fq-primary); color: var(--fq-button-text); }
+.fq-theme-apply:disabled { opacity: .55; cursor: not-allowed; }
+.fq-theme-apply:focus-visible { outline: 3px solid var(--fq-focus-ring); outline-offset: 2px; }
+.fq-theme-status { margin: 16px 0 0; color: var(--fq-success-text); font-size: .82rem; font-weight: 700; }
+.fq-theme-status.is-error { color: var(--fq-error-text); }
+.fq-theme-status[hidden] { display: none; }
+
+@media (max-width: 560px) {
+    .fq-theme-settings-summary { align-items: flex-start; }
+    .fq-theme-settings-count { margin-left: 0; }
+    .fq-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .fq-theme-option-footer { align-items: flex-start; flex-direction: column; }
+    .fq-theme-option-footer > div { width: 100%; }
+    .fq-theme-apply { width: 100%; }
+}
+
+@media (max-width: 360px) {
+    .fq-theme-grid { grid-template-columns: 1fr; }
+}

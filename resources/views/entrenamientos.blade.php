@@ -22,7 +22,6 @@
         .card-transition:hover { transform: translateY(-15px) !important; border-color: rgba(40, 100, 240, 0.5) !important; box-shadow: 0 24px 48px -8px rgba(40, 100, 240, 0.2), 0 24px 48px -6px rgba(40, 100, 240, 0.25) !important; z-index: 10; }
         .img-zoom { transition: transform 1.5s ease-in-out !important; }
         .card-transition:hover .img-zoom { transform: scale(1.1) !important; }
-        body { overflow: hidden !important; }
     </style>
 
     <main class="w-full h-full flex flex-col justify-center font-sans text-brand-text-primary py-4 overflow-visible">
