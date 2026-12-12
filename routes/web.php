@@ -211,7 +211,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/configuracion/tema', [QuestController::class, 'updateTheme'])->name('configuracion.theme');
     Route::put('/configuracion/contrasena', [QuestController::class, 'updatePassword'])->name('configuracion.password');
 
-
+    // Módulo de Nutrición
+    Route::get('/nutricion', function () {
+        return view('nutricion');
+    })->name('nutricion');
 
     // 1. Mostrar el creador de rutinas (solo con los ejercicios del entorno elegido)
 Route::get('/entrenamientos/crear', function (Request $request) {
