@@ -4,6 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+ * Columnas estándar: id, created_at, created_by (FK users, nullable),
+ * is_active (true = activo) y updated_at solo donde el registro se edita.
+ */
 return new class extends Migration
 {
     public function up(): void
@@ -23,11 +27,12 @@ return new class extends Migration
             $table->unsignedTinyInteger('daily_reward_cap')->default(1);
             $table->boolean('allows_photo')->default(false);
             $table->boolean('is_active')->default(true);
-            $table->unsignedBigInteger('created_by')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
 
         // 2. Test Inicial
+        //    is_current indica si es la versión vigente del test; is_active es el estado del registro.
         Schema::create('initial_assessments', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
@@ -43,6 +48,8 @@ return new class extends Migration
             $table->json('answers');
             $table->boolean('is_current')->default(true);
             $table->timestamp('completed_at')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
@@ -65,6 +72,8 @@ return new class extends Migration
             $table->unsignedSmallInteger('reminder_minutes_before')->nullable();
             $table->timestamp('reminder_sent_at')->nullable();
             $table->timestamp('completed_at')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
@@ -86,7 +95,7 @@ return new class extends Migration
             $table->time('start_time');
             $table->time('end_time');
             $table->boolean('is_active')->default(true);
-            $table->unsignedBigInteger('created_by')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
@@ -102,12 +111,14 @@ return new class extends Migration
             $table->enum('source', ['manual', 'photo_scan'])->default('manual');
             $table->string('photo_path')->nullable();
             $table->boolean('user_corrected')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
 
-        // 6. Ítems de comidas
+        // 6. Ítems de comidas (el usuario corrige ingredientes y porciones → lleva updated_at)
         Schema::create('meal_log_items', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('meal_log_id');
@@ -116,6 +127,9 @@ return new class extends Migration
             $table->unsignedSmallInteger('calories_kcal')->nullable();
             $table->decimal('detection_confidence', 3, 2)->nullable();
             $table->boolean('is_user_confirmed')->default(true);
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
 
             $table->foreign('meal_log_id')->references('id')->on('meal_logs')->onDelete('cascade');
         });
@@ -135,13 +149,16 @@ return new class extends Migration
             $table->unsignedTinyInteger('quality_rating')->nullable();
             $table->enum('source', ['manual', 'device'])->default('manual');
             $table->string('notes', 300)->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             $table->unique(['user_id', 'sleep_date']);
         });
 
-        // 8. Logs de misiones
+        // 8. Logs de misiones (registro histórico: sin updated_at)
+        //    completed_at = momento en que se completó la misión; created_at = momento en que se guardó el registro.
         Schema::create('mission_logs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
@@ -151,6 +168,9 @@ return new class extends Migration
             $table->string('photo_path')->nullable();
             $table->string('notes', 300)->nullable();
             $table->boolean('reward_granted')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('created_at')->useCurrent();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             $table->foreign('mission_id')->references('id')->on('missions');

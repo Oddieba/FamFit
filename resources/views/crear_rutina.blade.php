@@ -1,5 +1,16 @@
 @extends('layouts.quest')
 
+@php
+    // El controlador debe enviar $entorno = 'home' | 'gym' | 'outdoor'
+    $envMeta = [
+        'home'    => ['label' => 'En casa',    'phrase' => 'en casa',         'icon' => 'fa-house'],
+        'gym'     => ['label' => 'Gimnasio',   'phrase' => 'en el gimnasio',  'icon' => 'fa-dumbbell'],
+        'outdoor' => ['label' => 'Aire libre', 'phrase' => 'al aire libre',   'icon' => 'fa-tree'],
+    ];
+    $envKey  = array_key_exists($entorno ?? '', $envMeta) ? $entorno : 'home';
+    $envInfo = $envMeta[$envKey];
+@endphp
+
 @section('title', 'Crear Rutina | FamFit Quest')
 
 {{-- =========================================================
@@ -119,11 +130,11 @@
                     <div class="flex items-center gap-2.5 flex-wrap">
                         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none truncate text-brand-text-primary">Creador de Rutinas</h1>
                         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-brand-primary border border-blue-100 shrink-0">
-                            FamFit Quest
+                            <i class="fa-solid {{ $envInfo['icon'] }} mr-1.5"></i>{{ $envInfo['label'] }}
                         </span>
                     </div>
                     <p class="text-sm text-brand-text-secondary font-medium mt-1.5 truncate">
-                        Arma tu sesión, ajusta series y repeticiones y controla el nivel de exigencia.
+                        Arma tu sesión {{ $envInfo['phrase'] }}, ajusta series y repeticiones y controla el nivel de exigencia.
                     </p>
                 </div>
             </div>
@@ -217,15 +228,15 @@
                         </div>
 
                         <div>
-                            <label for="routineEnv" class="text-[11px] font-extrabold text-brand-text-secondary uppercase tracking-widest mb-1.5 block">
+                            <span class="text-[11px] font-extrabold text-brand-text-secondary uppercase tracking-widest mb-1.5 block">
                                 Entorno
-                            </label>
-                            <select id="routineEnv"
-                                    class="w-full px-3.5 py-2.5 rounded-full border border-brand-border focus:border-brand-primary outline-none text-sm font-bold bg-brand-surface-muted/60 text-brand-text-primary transition-all">
-                                <option value="home">En casa</option>
-                                <option value="gym">Gimnasio</option>
-                                <option value="outdoor">Aire libre</option>
-                            </select>
+                            </span>
+                            <div class="w-full px-3.5 py-2.5 rounded-full border border-brand-border bg-brand-surface-muted/60 text-sm font-bold text-brand-text-primary flex items-center gap-2"
+                                 title="Se define según la sección desde la que creaste la rutina">
+                                <i class="fa-solid {{ $envInfo['icon'] }} text-brand-primary"></i>
+                                <span>{{ $envInfo['label'] }}</span>
+                            </div>
+                            <input type="hidden" id="routineEnv" value="{{ $envKey }}">
                         </div>
                     </div>
 
@@ -340,6 +351,7 @@
         const allExercises   = @json($todosLosEjercicios ?? []);
         const recommendedIds = (@json($recomendados ?? [])).map(Number);
         const userLevel      = @json($perfil->experience ?? 'beginner');
+        const environmentPhrase = @json($envInfo['phrase']);   // "en casa", "en el gimnasio", "al aire libre"
 
         /* ============================================================
            CONSTANTES Y ESTADO
@@ -536,6 +548,17 @@
                     || (ex.objective || '').toLowerCase().includes(query);
                 return matchesMuscle && matchesRecommended && matchesSearch;
             });
+
+            if (allExercises.length === 0) {
+                catalog.innerHTML = `
+                    <div class="col-span-full py-16 text-center text-brand-text-secondary">
+                        <i class="fa-solid fa-dumbbell text-3xl mb-3 opacity-50"></i>
+                        <p class="text-base font-bold text-brand-text-primary">Aún no hay ejercicios para entrenar ${environmentPhrase}</p>
+                        <p class="text-sm mt-1.5">Estamos agregando más ejercicios a este entorno.</p>
+                    </div>
+                `;
+                return;
+            }
 
             if (filtered.length === 0) {
                 catalog.innerHTML = `

@@ -149,12 +149,13 @@
         </div>
     </div>
 
-    @php
+      @php
         // Si la variable $perfil no existe (usuario nuevo), la declaramos como null
         $perfil = $perfil ?? null; 
         
-        // Decodificamos el JSON de disponibilidad si existe
-        $disponibilidad = ($perfil && $perfil->availability) ? json_decode($perfil->availability, true) : [];
+        // Como el modelo Profile ya tiene el cast 'array', $perfil->availability YA ES UN ARRAY.
+        // Solo verificamos que exista para evitar errores.
+        $disponibilidad = ($perfil && $perfil->availability) ? $perfil->availability : [];
     @endphp
 
     <div class="quest-wizard-card">
